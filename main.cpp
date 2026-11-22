@@ -3,6 +3,12 @@
 
 using namespace std;
 
+
+//barra de carga
+int progreso = 0;
+//tiempo entre movimiento
+float tiempoMovimiento = 0;
+
 //OPCIONES
 enum Pantalla{
     CARGA,
@@ -20,12 +26,12 @@ enum Direccion {
     IZQUIERDA,
     DERECHA
 };
-
-
-int jugadorX=1;
-int jugadorY=1;
-
-int progreso = 0;
+//movimiento
+struct JUGADOR{
+    int x;
+    int y;
+};
+JUGADOR jugador = {1,1};
 
 
 //PANTALLA DE CARGA
@@ -41,6 +47,8 @@ void pantallaCarga(int progreso){
     DrawRectangle(xBarra, 250, anchoBarra, 30, DARKGRAY);
     DrawRectangle(xBarra, 250, progreso * 5, 30, GREEN);
 }
+
+
 //MENU
 Pantalla pantallaMenu(){
     //color de fondo
@@ -71,73 +79,75 @@ Pantalla pantallaMenu(){
     }
     return MENU;
 }
-//MAPA
-void mapa(){
-    ClearBackground(BLACK);
-    //crea mapa
-    int mapa[10][10] = {
-        {1,1,1,1,1,1,1,1,1,1},
-        {1,0,0,0,0,0,0,0,0,1},
-        {1,0,1,1,0,0,1,0,0,1},
-        {1,0,0,0,0,0,1,0,0,1},
-        {1,0,1,0,0,0,0,0,0,1},
-        {1,0,1,0,1,1,0,1,0,1},
-        {1,0,0,0,0,0,0,1,0,1},
-        {1,0,1,1,0,0,0,0,0,1},
-        {1,0,0,0,0,0,0,0,0,1},
-        {1,1,1,1,1,1,1,1,1,1}
-    };
-    //posicion
-    
-    int nuevaX = jugadorX;
-    int nuevaY = jugadorY;
-    //movimiento
-    if(IsKeyPressed(KEY_W)){
-        nuevaY--;
-    }
-    if(IsKeyPressed(KEY_S)){
-        nuevaY++;
-    }
-    if(IsKeyPressed(KEY_A)){
-        nuevaX--;
-    }
-    if(IsKeyPressed(KEY_D)){
-        nuevaX++;
-    }
-    //coliciones
-    if(mapa[nuevaY][nuevaX] != 1){
-        jugadorX = nuevaX;
-        jugadorY = nuevaY;
-    }
 
-    //tamano de cada casilla
-    int tamanoCelda = 50;
 
-    DrawRectangle(jugadorX * tamanoCelda, jugadorY * tamanoCelda, tamanoCelda, tamanoCelda, RED);
+//MAPA Y JUGADOR
+int mapaJuego[10][10] = {
+    {1,1,1,1,1,1,1,1,1,1},
+    {1,0,0,0,0,0,0,0,0,1},
+    {1,0,1,1,0,0,1,0,0,1},
+    {1,0,0,0,0,0,1,0,0,1},
+    {1,0,1,0,0,0,0,0,0,1},
+    {1,0,1,0,1,1,0,1,0,1},
+    {1,0,0,0,0,0,0,1,0,1},
+    {1,0,1,1,0,0,0,0,0,1},
+    {1,0,0,0,0,0,0,0,0,1},
+    {1,1,1,1,1,1,1,1,1,1}
+};
+const int tamanoCelda = 50;
+void moverJugador() {
+    int nuevaX = jugador.x;
+    int nuevaY = jugador.y;
 
-    //dibuja mapa
-    for(int fila = 0; fila < 10; fila++){
-        for(int columna = 0; columna < 10; columna++){
+    if(IsKeyPressed(KEY_W)){nuevaY--;}
+    else if(IsKeyPressed(KEY_S)){nuevaY++;}
+    else if(IsKeyPressed(KEY_A)){nuevaX--;}
+    else if(IsKeyPressed(KEY_D)){nuevaX++;}
+
+    if(mapaJuego[nuevaY][nuevaX] != 1){
+        jugador.x = nuevaX;
+        jugador.y = nuevaY;
+    }
+}
+void dibujarMapa() {
+    for(int fila = 0; fila < 10; fila++) {
+        for(int columna = 0; columna < 10; columna++) {
             int x = columna * tamanoCelda;
             int y = fila * tamanoCelda;
 
-            if(mapa[fila][columna] == 1){
-                DrawRectangle(x,y,tamanoCelda, tamanoCelda, DARKGRAY);
+            if(mapaJuego[fila][columna] == 1){
+                DrawRectangle(x, y, tamanoCelda, tamanoCelda, DARKGRAY);
             }else{
-                DrawRectangle(x,y,tamanoCelda, tamanoCelda, LIGHTGRAY);
+                DrawRectangle(x, y, tamanoCelda, tamanoCelda, LIGHTGRAY);
             }
         }
     }
-    DrawRectangle(jugadorX * tamanoCelda, jugadorY * tamanoCelda, tamanoCelda, tamanoCelda, RED);
 }
+void dibujarJugador() {
+    DrawRectangle(
+        jugador.x * tamanoCelda,
+        jugador.y * tamanoCelda,
+        tamanoCelda,
+        tamanoCelda,
+        RED
+    );
+}
+void mapa() {
+    ClearBackground(BLACK);
+
+    moverJugador();
+    dibujarMapa();
+    dibujarJugador();
+}
+
 
 int main(){
     int ancho = GetMonitorWidth(0);
     int alto = GetMonitorHeight(0);
     
-    InitWindow(ancho, alto, "Pantalla de carga");
+    InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
     SetTargetFPS(60);
-    Pantalla PantallaActual = CARGA;
+    Pantalla PantallaActual = JUEGO;
     
     while(!WindowShouldClose()){
         if(IsKeyPressed(KEY_F11)){
@@ -163,7 +173,6 @@ int main(){
         }
         EndDrawing();
     }
-
     CloseWindow();
     return 0;
 }
