@@ -8,6 +8,8 @@ using namespace std;
 int progreso = 0;
 //tiempo entre movimiento
 float tiempoMovimiento = 0;
+//Pausa
+bool pausado = false;
 
 //OPCIONES
 enum Pantalla{
@@ -147,11 +149,15 @@ int main(){
     
     InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
     SetTargetFPS(60);
+    SetExitKey(KEY_NULL);
     Pantalla PantallaActual = JUEGO;
     
     while(!WindowShouldClose()){
         if(IsKeyPressed(KEY_F11)){
             ToggleFullscreen();
+        }
+        if(IsKeyPressed(KEY_F4)){
+            CloseWindow();
         }
         BeginDrawing();
         switch(PantallaActual){
@@ -168,7 +174,36 @@ int main(){
                 break;
 
             case JUEGO:
-                mapa();
+                if(IsKeyPressed(KEY_ESCAPE)){
+                    pausado = !pausado;
+                }
+                if(!pausado){
+                    mapa();
+                }else{
+                    mapa();
+                    DrawRectangle(
+                        0, 0,
+                        GetScreenWidth(),
+                        GetScreenHeight(),
+                        Fade(BLACK, 0.5f)
+                    );
+
+                    DrawText(
+                        "PAUSA",
+                        GetScreenWidth()/2 - 80,
+                        GetScreenHeight()/2 - 100,
+                        40,
+                        WHITE
+                    );
+
+                    DrawText(
+                        "ESC - Continuar",
+                        GetScreenWidth()/2 - 120,
+                        GetScreenHeight()/2,
+                        30,
+                        WHITE
+                    );
+                }
                 break;
         }
         EndDrawing();
