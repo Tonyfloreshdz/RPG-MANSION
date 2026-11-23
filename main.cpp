@@ -10,6 +10,8 @@ int progreso = 0;
 float tiempoMovimiento = 0;
 //Pausa
 bool pausado = false;
+//Player
+Texture2D texturaJugador;
 
 //OPCIONES
 enum Pantalla{
@@ -126,12 +128,15 @@ void dibujarMapa() {
     }
 }
 void dibujarJugador() {
-    DrawRectangle(
-        jugador.x * tamanoCelda,
-        jugador.y * tamanoCelda,
-        tamanoCelda,
-        tamanoCelda,
-        RED
+    DrawTextureEx(
+        texturaJugador, //textura
+        {
+            jugador.x * tamanoCelda,
+            jugador.y * tamanoCelda,
+        },
+        0.0f, //rotacion
+        2.5f, //escala
+        WHITE
     );
 }
 void mapa() {
@@ -148,6 +153,7 @@ int main(){
     int alto = GetMonitorHeight(0);
     
     InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
+    texturaJugador = LoadTexture("assets/images/Game/Jugador.png");
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
     Pantalla PantallaActual = JUEGO;
