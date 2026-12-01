@@ -4,26 +4,30 @@
         {
             "label": "Compilar Raylib",
             "type": "shell",
-            "command": "C:\\raylib\\w64devkit\\bin\\g++.exe",
+
+            // Linux (por defecto)
+            "command": "g++",
             "args": [
                 "main.cpp",
-                "-o",
-                "juego.exe",
-                "-IC:\\raylib\\raylib\\src",
-                "-LC:\\raylib\\raylib\\src",
-                "-lraylib",
-                "-lopengl32",
-                "-lgdi32",
-                "-lwinmm",
-                "-mwindows"
+                "-o", "juego",
+                "-lraylib", "-lGL", "-lm", "-lpthread", "-ldl", "-lrt", "-lX11"
             ],
-            "group": {
-                "kind": "build",
-                "isDefault": true
+
+            // Windows (sobrescribe command y args)
+            "windows": {
+                "command": "C:\\raylib\\w64devkit\\bin\\g++.exe",
+                "args": [
+                    "main.cpp",
+                    "-o", "juego.exe",
+                    "-IC:\\raylib\\raylib\\src",
+                    "-LC:\\raylib\\raylib\\src",
+                    "-lraylib", "-lopengl32", "-lgdi32", "-lwinmm",
+                    "-mwindows"
+                ]
             },
-            "problemMatcher": [
-                "$gcc"
-            ]
+
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": ["$gcc"]
         }
     ]
 }
