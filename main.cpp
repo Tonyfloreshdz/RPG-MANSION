@@ -16,6 +16,8 @@ bool pausado = false;
 //Player
 Texture2D texturaJugador;
 
+Texture2D texturaFondo;
+
 Texture2D texturaPared;
 Texture2D texturaPared2;
 Texture2D texturaPiso;
@@ -407,14 +409,21 @@ void dibujarJugador() {
         WHITE
     );
 }
+void dibujarFondo(){
+    texturaFondo = LoadTexture("assets/images/Game/FondoGame1.png");
+
+    Rectangle origen  = {0, 0, (float)texturaFondo.width, (float)texturaFondo.height};
+    Rectangle destino = {0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()};
+    DrawTexturePro(texturaFondo, origen, destino, {0, 0}, 0.0f, WHITE);
+}
 void mapa() {
     ClearBackground(BLACK);
 
     moverJugador();
+    dibujarFondo();
     dibujarMapa();
     dibujarJugador();
 }
-
 
 
 int main(){
@@ -423,7 +432,6 @@ int main(){
     
     InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
     CargarTexturas();
-    texturaJugador = LoadTexture("assets/images/Game/Jugador.png");
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
@@ -458,9 +466,10 @@ int main(){
                     pausado = !pausado;
                 }
                 if(!pausado){
+
                     mapa();
                 }else{
-                    mapa();
+                    //mapa();
                     DrawRectangle(
                         0, 0,
                         GetScreenWidth(),
