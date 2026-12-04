@@ -19,6 +19,7 @@ Texture2D texturaJugador;
 
 
 Texture2D texturaPared;
+Texture2D texturaPared2;
 Texture2D texturaPiso;
 Texture2D texturaPuerta;
 
@@ -99,6 +100,7 @@ Pantalla pantallaMenu(){
 void CargarTexturas(){
     texturaJugador = LoadTexture("assets/images/Game/Jugador.png");
     texturaPared = LoadTexture("assets/images/Game/Pared.png");
+    texturaPared2 = LoadTexture("assets/images/Game/Pared2.png");
     texturaPiso = LoadTexture("assets/images/Game/Piso.png");
     texturaPuerta = LoadTexture("assets/images/Game/Puerta.png");
 }
@@ -211,7 +213,7 @@ void MapasJuego(){
     listaMapas.resize(2); // Cambia el tamaño del vector a 1 mapa
         // MAPA 0: 10 filas x 10 columnas
         listaMapas[0].celdas = {
-            {1,1,1,1,1,1,1,1,1,1},
+            {1,1,1,3,1,1,3,1,1,1},
             {1,0,0,0,0,0,0,0,0,1},
             {1,0,1,1,0,0,1,0,0,1},
             {1,0,0,0,0,0,1,0,0,1},
@@ -263,7 +265,7 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta){
     // Primero fila (y), luego columna (x)
     int valorCelda = mapa.celdas[posicion.y][posicion.x];
 
-    if(valorCelda == 1){   // 1 = pared
+    if(valorCelda == 1 || valorCelda == 3){   // 1 = pared, 3 = celda especial
         return false;
     }
     if(valorCelda == 2 && puertaAbierta == false){   // 2 = puerta cerrada
@@ -335,7 +337,6 @@ void dibujarMapa() {
     Tamano tamano = obtenerTamano(mapaDondeEstoy);
 
     //Textura
-    //Rectangle origen = {0,0,0,0};
     //Celda 50x50
     Rectangle destino = {0,0,(float)tamanoCelda,(float)tamanoCelda};
     //Esquina superior
@@ -353,6 +354,8 @@ void dibujarMapa() {
             Texture2D textura = texturaPiso;
             if(valorCelda == 1){            // 1 = pared
                 textura = texturaPared;
+            }else if(valorCelda == 3){
+                textura = texturaPared2;
             }else if(valorCelda == 2){            // 2 = puerta
                 textura = texturaPuerta;
             }
