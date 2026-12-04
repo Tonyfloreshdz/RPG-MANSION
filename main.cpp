@@ -209,7 +209,7 @@ void agregarPuerta(int numeroMapa, Pos posicion, int mapaDestino, Pos llegada) {
 }
 //Mapas
 void MapasJuego(){
-    listaMapas.resize(2); // Cambia el tamaño del vector a 1 mapa
+    listaMapas.resize(3); // Cambia el tamaño del vector a 1 mapa
         // MAPA 0: 10 filas x 10 columnas
         listaMapas[0].celdas = {
             {1,1,1,3,1,1,3,1,1,1},
@@ -228,20 +228,33 @@ void MapasJuego(){
         listaMapas[1].celdas = {
             {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
             {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
-            {2,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1},   // puerta en columna 0, fila 2
+            {2,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,2},   // puerta en columna 0, fila 2
             {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
             {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}
         };
+        listaMapas[2].celdas = {
+            {1,1,1,3,1,1,3,1,1,1},
+            {1,0,0,1,0,0,0,0,0,1},
+            {2,0,1,1,0,0,1,0,0,1},
+            {1,0,0,0,1,0,1,0,0,1},
+            {1,0,1,0,0,0,1,0,0,2},
+            {1,1,1,1,1,1,1,1,1,1},
+        };
 
-        // Puertas (cada ida tiene su vuelta)
-        // La llegada es la celda JUNTO a la puerta de vuelta, no la puerta misma
-        Pos puertaMapa0 = {9, 4};
-        Pos llegadaEnMapa1 = {1, 2};
+        Pos puertaMapa0 = {9, 4};//Puerta
+        Pos llegadaEnMapa1 = {1, 2};//Llegada
         agregarPuerta(0, puertaMapa0, 1, llegadaEnMapa1);
 
-        Pos puertaMapa1 = {0, 2};
-        Pos llegadaEnMapa0 = {8, 4};
+        Pos puertaMapa1 = {0, 2};//Puerta
+        Pos llegadaEnMapa0 = {8, 4};//Llegada
         agregarPuerta(1, puertaMapa1, 0, llegadaEnMapa0);
+        Pos puertaMapa1_1 = {19, 2};//Puerta
+        Pos llegadaEnMapa2 = {1, 2};//Llegada
+        agregarPuerta(1, puertaMapa1_1, 2, llegadaEnMapa2);
+
+        Pos puertaMapa2 = {0, 2};//Puerta
+        Pos llegadaEnMapa1_1 = {18, 2};//Llegada
+        agregarPuerta(2, puertaMapa2, 1, llegadaEnMapa1_1);
 }
 // Dice si se puede pisar una celda
 bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta){
@@ -338,23 +351,21 @@ void moverJugador() {
         }
     }
 }
+//Se usa centrar el mapa y el jugador en la pantalla
+Vector2 ObtnerCentrar() {
+    Tamano tamano = obtenerTamano(listaMapas[mapaActual]);
+    return {
+        GetScreenWidth()  / 2.0f - (tamano.columnas * tamanoCelda) / 2.0f,
+        GetScreenHeight() / 2.0f - (tamano.filas   * tamanoCelda) / 2.0f
+    };
+}
 void dibujarMapa() {
     Mapa& mapaDondeEstoy = listaMapas[mapaActual];
     Tamano tamano = obtenerTamano(mapaDondeEstoy);
-
-    //Textura
-    //Celda 50x50
-    Rectangle destino = {0,0,(float)tamanoCelda,(float)tamanoCelda};
-    //Esquina superior
-    Vector2 pivote = {0,0};
+    Vector2 offset = ObtnerCentrar();
 
     for(int fila = 0; fila < tamano.filas; fila++){
         for(int columna = 0; columna < tamano.columnas; columna++){
-            int x = columna * tamanoCelda;
-            int y = fila * tamanoCelda;
-            destino.x = (float)x;
-            destino.y = (float)y;
-
             int valorCelda = mapaDondeEstoy.celdas[fila][columna];
 
             Texture2D textura = texturaPiso;
@@ -367,15 +378,30 @@ void dibujarMapa() {
             }
 
             Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
+            Rectangle destino = {
+                offset.x + columna * tamanoCelda,
+                offset.y + fila * tamanoCelda,
+                (float)tamanoCelda,
+                (float)tamanoCelda
+            };
+            Vector2 pivote = {0, 0};
+
             DrawTexturePro(textura, origen, destino, pivote, 0.0f, WHITE);
         }
     }
 }
 void dibujarJugador() {
-    // Se dibuja en jugadorPixeles (posicion suave), no en la celda
+    Vector2 offset = ObtnerCentrar();
+
+    //Posicion jugador + con mapa centrado
+    Vector2 posicionDibujo = {
+        jugadorPixeles.x + offset.x,
+        jugadorPixeles.y + offset.y
+    };
+
     DrawTextureEx(
         texturaJugador, //textura
-        jugadorPixeles,
+        posicionDibujo, //posicion
         0.0f, //rotacion
         2.5f, //escala
         WHITE
