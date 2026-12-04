@@ -432,7 +432,7 @@ int main(){
     
     InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
     CargarTexturas();
-    SetTargetFPS(60);
+    SetTargetFPS(120);
     SetExitKey(KEY_NULL);
 
     Pantalla PantallaActual = CARGA;
