@@ -1,12 +1,11 @@
 #include <iostream>
 #include <raylib.h>
-
 #include <vector>
 //#include <queue>
-
 //#include <cmath>
 
 using namespace std;
+
 
 
 const int tamanoCelda = 50; //50x50pix
@@ -16,7 +15,6 @@ int progreso = 0;
 bool pausado = false;
 //Player
 Texture2D texturaJugador;
-
 
 Texture2D texturaPared;
 Texture2D texturaPared2;
@@ -96,7 +94,6 @@ Pantalla pantallaMenu(){
     return MENU;
 }
 
-
 void CargarTexturas(){
     texturaJugador = LoadTexture("assets/images/Game/Jugador.png");
     texturaPared = LoadTexture("assets/images/Game/Pared.png");
@@ -106,10 +103,12 @@ void CargarTexturas(){
 }
 
 
+
 //-----------------------
 //   MAPA Y JUGADOR
 //-----------------------
 const float velocidadJugador = 200.0f;
+const float velocidadJugadorCorriendo = 400.0f;
 //tamano de mapa
 struct Tamano{
     int filas;
@@ -323,7 +322,14 @@ void moverJugador() {
     // 2) Si esta caminando, avanza un poco hacia su celda
     if(jugadorMoviendose == true){
         Vector2 objetivo = celdaAPixeles(jugadorPos);
-        bool llego = moverHaciaObjetivo(jugadorPixeles, objetivo, velocidadJugador);
+
+        //shift corre
+        float velocidadActual = velocidadJugador;
+        if(IsKeyDown(KEY_LEFT_SHIFT)){
+            velocidadActual = velocidadJugadorCorriendo;
+        }
+
+        bool llego = moverHaciaObjetivo(jugadorPixeles, objetivo, velocidadActual);
 
         // 3) Al llegar a la celda, revisamos si era una puerta
         if(llego == true){
