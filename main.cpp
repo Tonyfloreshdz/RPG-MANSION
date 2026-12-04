@@ -1,17 +1,30 @@
 #include <iostream>
 #include <raylib.h>
 
+#include <vector>
+//#include <queue>
+
+//#include <cmath>
+
 using namespace std;
 
 
+const int tamanoCelda = 50; //50x50pix
 //barra de carga
 int progreso = 0;
-//tiempo entre movimiento
-float tiempoMovimiento = 0;
-//Pausa
+//pausa
 bool pausado = false;
 //Player
 Texture2D texturaJugador;
+
+
+Texture2D texturaPared;
+Texture2D texturaPared2;
+Texture2D texturaPiso;
+Texture2D texturaPuerta;
+
+
+
 
 //OPCIONES
 enum Pantalla{
@@ -38,6 +51,7 @@ struct JUGADOR{
 JUGADOR jugador = {1,1};
 
 
+
 //PANTALLA DE CARGA
 void pantallaCarga(int progreso){
     ClearBackground(BLACK);
@@ -51,8 +65,6 @@ void pantallaCarga(int progreso){
     DrawRectangle(xBarra, 250, anchoBarra, 30, DARKGRAY);
     DrawRectangle(xBarra, 250, progreso * 5, 30, GREEN);
 }
-
-
 //MENU
 Pantalla pantallaMenu(){
     //color de fondo
@@ -85,55 +97,279 @@ Pantalla pantallaMenu(){
 }
 
 
-//MAPA Y JUGADOR
-int mapaJuego[10][10] = {
-    {1,1,1,1,1,1,1,1,1,1},
-    {1,0,0,0,0,0,0,0,0,1},
-    {1,0,1,1,0,0,1,0,0,1},
-    {1,0,0,0,0,0,1,0,0,1},
-    {1,0,1,0,0,0,0,0,0,1},
-    {1,0,1,0,1,1,0,1,0,1},
-    {1,0,0,0,0,0,0,1,0,1},
-    {1,0,1,1,0,0,0,0,0,1},
-    {1,0,0,0,0,0,0,0,0,1},
-    {1,1,1,1,1,1,1,1,1,1}
+void CargarTexturas(){
+    texturaJugador = LoadTexture("assets/images/Game/Jugador.png");
+    texturaPared = LoadTexture("assets/images/Game/Pared.png");
+    texturaPared2 = LoadTexture("assets/images/Game/Pared2.png");
+    texturaPiso = LoadTexture("assets/images/Game/Piso.png");
+    texturaPuerta = LoadTexture("assets/images/Game/Puerta.png");
+}
+
+
+//-----------------------
+//   MAPA Y JUGADOR
+//-----------------------
+const float velocidadJugador = 200.0f;
+//tamano de mapa
+struct Tamano{
+    int filas;
+    int columnas;
 };
-const int tamanoCelda = 50;
+//posicion
+struct Pos{
+    int x,y;
+};
+//Conecta un mapa
+struct Puerta{
+    Pos pos;            //puerta
+    int mapaDestino;    //mapa al que lleva
+    Pos llegada;        //donde aparece
+};
+//mapas
+struct Mapa{
+    vector<vector<int>> celdas; //0=libre, 1=pared, 2=puerta
+    vector<Puerta> puertas;     //puertas del mapa
+};
+//Compara dos posiciones
+bool mismaPosicion(Pos a, Pos b) {
+    if (a.x == b.x && a.y == b.y) {
+        return true;
+    }
+    return false;
+}
+//Devuelve tamano
+Tamano obtenerTamano(const Mapa& mapa){
+    Tamano tamano;
+    tamano.filas = (int)mapa.celdas.size();
+    tamano.columnas = (int)mapa.celdas[0].size();
+
+    return tamano;
+}
+//movimiento por pixeles
+Vector2 celdaAPixeles(Pos celda){
+    Vector2 pixeles;
+    pixeles.x = (float)(celda.x * tamanoCelda);
+    pixeles.y = (float)(celda.y * tamanoCelda);
+
+    return pixeles;
+}
+//---------------------
+// MAPA
+//---------------------
+vector<Mapa> listaMapas;
+int mapaActual = 0;
+Pos jugadorPos = {1, 1};
+Vector2 jugadorPixeles = {50, 50};
+bool jugadorMoviendose = false;
+bool puertaAbierta = true;
+//---------------------
+// MOVIMIENTO Y COMPROBACION
+//---------------------
+bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocidad){
+    float distanciaPorMover = velocidad * GetFrameTime();
+
+    // Eje X
+    if(posicionActual.x < objetivo.x){
+        posicionActual.x = posicionActual.x + distanciaPorMover;
+        if(posicionActual.x > objetivo.x){
+            posicionActual.x = objetivo.x;   // si se paso, lo dejamos justo en la celda
+        }
+    }else if(posicionActual.x > objetivo.x){
+        posicionActual.x = posicionActual.x - distanciaPorMover;
+        if(posicionActual.x < objetivo.x){
+            posicionActual.x = objetivo.x;
+        }
+    }
+
+    // Eje Y
+    if(posicionActual.y < objetivo.y){
+        posicionActual.y = posicionActual.y + distanciaPorMover;
+        if(posicionActual.y > objetivo.y){
+            posicionActual.y = objetivo.y;
+        }
+    }else if(posicionActual.y > objetivo.y){
+        posicionActual.y = posicionActual.y - distanciaPorMover;
+        if(posicionActual.y < objetivo.y){
+            posicionActual.y = objetivo.y;
+        }
+    }
+
+    // Llego si ya esta exactamente en el objetivo
+    if(posicionActual.x == objetivo.x && posicionActual.y == objetivo.y){
+        return true;
+    }
+    return false;
+}
+void agregarPuerta(int numeroMapa, Pos posicion, int mapaDestino, Pos llegada) {
+    Puerta puerta;
+    puerta.pos = posicion;
+    puerta.mapaDestino = mapaDestino;
+    puerta.llegada = llegada;
+
+    listaMapas[numeroMapa].puertas.push_back(puerta);
+}
+//Mapas
+void MapasJuego(){
+    listaMapas.resize(2); // Cambia el tamaño del vector a 1 mapa
+        // MAPA 0: 10 filas x 10 columnas
+        listaMapas[0].celdas = {
+            {1,1,1,3,1,1,3,1,1,1},
+            {1,0,0,0,0,0,0,0,0,1},
+            {1,0,1,1,0,0,1,0,0,1},
+            {1,0,0,0,0,0,1,0,0,1},
+            {1,0,1,0,0,0,0,0,0,2},   // puerta en columna 9, fila 4
+            {1,0,1,0,1,1,0,1,0,1},
+            {1,0,0,0,0,0,0,1,0,1},
+            {1,0,1,1,0,0,0,0,0,1},
+            {1,0,0,0,0,0,0,0,0,1,},
+            {1,1,1,1,1,1,1,1,1,1}
+        };
+        // MAPA 1: 5 filas x 20 columnas
+        // Todas las filas deben tener la misma cantidad de columnas
+        listaMapas[1].celdas = {
+            {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
+            {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+            {2,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1},   // puerta en columna 0, fila 2
+            {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
+            {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}
+        };
+
+        // Puertas (cada ida tiene su vuelta)
+        // La llegada es la celda JUNTO a la puerta de vuelta, no la puerta misma
+        Pos puertaMapa0 = {9, 4};
+        Pos llegadaEnMapa1 = {1, 2};
+        agregarPuerta(0, puertaMapa0, 1, llegadaEnMapa1);
+
+        Pos puertaMapa1 = {0, 2};
+        Pos llegadaEnMapa0 = {8, 4};
+        agregarPuerta(1, puertaMapa1, 0, llegadaEnMapa0);
+}
+// Dice si se puede pisar una celda
+bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta){
+    Tamano tamano = obtenerTamano(mapa);
+
+    // Fuera de la matriz no se puede pisar
+    if(posicion.x < 0){
+        return false;
+    }
+    if(posicion.y < 0){
+        return false;
+    }
+    if(posicion.x >= tamano.columnas){
+        return false;
+    }
+    if(posicion.y >= tamano.filas){
+        return false;
+    }
+
+    // Primero fila (y), luego columna (x)
+    int valorCelda = mapa.celdas[posicion.y][posicion.x];
+
+    if(valorCelda == 1 || valorCelda == 3){   // 1 = pared, 3 = celda especial
+        return false;
+    }
+    if(valorCelda == 2 && puertaAbierta == false){   // 2 = puerta cerrada
+        return false;
+    }
+    return true;
+}
+// Si el jugador esta sobre una puerta, cambia de mapa
+void revisarPuerta(){
+    Mapa& mapaDondeEstoy = listaMapas[mapaActual];
+
+    for(int indicePuerta = 0; indicePuerta < (int)mapaDondeEstoy.puertas.size(); indicePuerta = indicePuerta + 1){
+        Puerta puertaRevisada = mapaDondeEstoy.puertas[indicePuerta];
+
+        if(mismaPosicion(jugadorPos, puertaRevisada.pos) == true){
+            mapaActual = puertaRevisada.mapaDestino;
+            jugadorPos = puertaRevisada.llegada;
+
+            // Colocamos tambien al jugador dibujado en la celda de llegada
+            jugadorPixeles = celdaAPixeles(jugadorPos);
+            jugadorMoviendose = false;
+            return;
+        }
+    }
+}
 void moverJugador() {
-    int nuevaX = jugador.x;
-    int nuevaY = jugador.y;
+    Mapa& mapaDondeEstoy = listaMapas[mapaActual];
 
-    if(IsKeyPressed(KEY_W)){nuevaY--;}
-    else if(IsKeyPressed(KEY_S)){nuevaY++;}
-    else if(IsKeyPressed(KEY_A)){nuevaX--;}
-    else if(IsKeyPressed(KEY_D)){nuevaX++;}
+    // 1) Si NO esta caminando, revisamos si hay una tecla sostenida
+    if(jugadorMoviendose == false){
+        Pos posicionNueva = jugadorPos;
+        bool seMovioConTeclado = false;
 
-    if(mapaJuego[nuevaY][nuevaX] != 1){
-        jugador.x = nuevaX;
-        jugador.y = nuevaY;
+        if(IsKeyDown(KEY_W)){
+            posicionNueva.y = posicionNueva.y - 1;
+            seMovioConTeclado = true;
+        }else if(IsKeyDown(KEY_S)){
+            posicionNueva.y = posicionNueva.y + 1;
+            seMovioConTeclado = true;
+        }else if(IsKeyDown(KEY_A)){
+            posicionNueva.x = posicionNueva.x - 1;
+            seMovioConTeclado = true;
+        }else if(IsKeyDown(KEY_D)){
+            posicionNueva.x = posicionNueva.x + 1;
+            seMovioConTeclado = true;
+        }
+
+        if(seMovioConTeclado == true){
+            if(esTransitable(mapaDondeEstoy, posicionNueva, puertaAbierta) == true){
+                jugadorPos = posicionNueva;     // celda a la que va
+                jugadorMoviendose = true;       // empieza a caminar hacia ella
+            }
+        }
+    }
+    // 2) Si esta caminando, avanza un poco hacia su celda
+    if(jugadorMoviendose == true){
+        Vector2 objetivo = celdaAPixeles(jugadorPos);
+        bool llego = moverHaciaObjetivo(jugadorPixeles, objetivo, velocidadJugador);
+
+        // 3) Al llegar a la celda, revisamos si era una puerta
+        if(llego == true){
+            jugadorMoviendose = false;
+            revisarPuerta();
+        }
     }
 }
 void dibujarMapa() {
-    for(int fila = 0; fila < 10; fila++) {
-        for(int columna = 0; columna < 10; columna++) {
+    Mapa& mapaDondeEstoy = listaMapas[mapaActual];
+    Tamano tamano = obtenerTamano(mapaDondeEstoy);
+
+    //Textura
+    //Celda 50x50
+    Rectangle destino = {0,0,(float)tamanoCelda,(float)tamanoCelda};
+    //Esquina superior
+    Vector2 pivote = {0,0};
+
+    for(int fila = 0; fila < tamano.filas; fila++){
+        for(int columna = 0; columna < tamano.columnas; columna++){
             int x = columna * tamanoCelda;
             int y = fila * tamanoCelda;
+            destino.x = (float)x;
+            destino.y = (float)y;
 
-            if(mapaJuego[fila][columna] == 1){
-                DrawRectangle(x, y, tamanoCelda, tamanoCelda, DARKGRAY);
-            }else{
-                DrawRectangle(x, y, tamanoCelda, tamanoCelda, LIGHTGRAY);
+            int valorCelda = mapaDondeEstoy.celdas[fila][columna];
+
+            Texture2D textura = texturaPiso;
+            if(valorCelda == 1){            // 1 = pared
+                textura = texturaPared;
+            }else if(valorCelda == 3){
+                textura = texturaPared2;
+            }else if(valorCelda == 2){            // 2 = puerta
+                textura = texturaPuerta;
             }
+
+            Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
+            DrawTexturePro(textura, origen, destino, pivote, 0.0f, WHITE);
         }
     }
 }
 void dibujarJugador() {
+    // Se dibuja en jugadorPixeles (posicion suave), no en la celda
     DrawTextureEx(
         texturaJugador, //textura
-        {
-            jugador.x * tamanoCelda,
-            jugador.y * tamanoCelda,
-        },
+        jugadorPixeles,
         0.0f, //rotacion
         2.5f, //escala
         WHITE
@@ -148,15 +384,21 @@ void mapa() {
 }
 
 
+
 int main(){
     int ancho = GetMonitorWidth(0);
     int alto = GetMonitorHeight(0);
     
     InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
+    CargarTexturas();
     texturaJugador = LoadTexture("assets/images/Game/Jugador.png");
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
-    Pantalla PantallaActual = JUEGO;
+
+    Pantalla PantallaActual = CARGA;
+
+    MapasJuego();
+    jugadorPixeles = celdaAPixeles(jugadorPos);
     
     while(!WindowShouldClose()){
         if(IsKeyPressed(KEY_F11)){
