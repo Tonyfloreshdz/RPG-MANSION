@@ -9,6 +9,8 @@ using namespace std;
 
 
 const int tamanoCelda = 80; //50x50pix
+//camara
+Camera2D camara = { 0 };
 //barra de carga
 int progreso = 0;
 //pausa
@@ -269,14 +271,6 @@ void MapasJuego(){
             {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
             {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}
         };
-/*         listaMapas[2].celdas = {
-            {1,1,1,3,1,1,3,1,1,1},
-            {1,0,0,1,0,0,0,0,0,1},
-            {2,0,1,1,0,0,1,0,0,1},
-            {1,0,0,0,1,0,1,0,0,1},
-            {1,0,1,0,0,0,1,0,0,2},
-            {1,1,1,1,1,1,1,1,1,1},
-        }; */
         listaMapas[2].celdas = {
             {5,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,4},
             {2,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,4},
@@ -328,7 +322,7 @@ void MapasJuego(){
         Pos llegadaEnMapa0 = {8, 4};//Llegada
         agregarPuerta(1, puertaMapa1, 0, llegadaEnMapa0);
         Pos puertaMapa1_1 = {19, 2};//Puerta
-        Pos llegadaEnMapa2 = {1, 2};//Llegada
+        Pos llegadaEnMapa2 = {1, 1};//Llegada
         agregarPuerta(1, puertaMapa1_1, 2, llegadaEnMapa2);
 
         Pos puertaMapa2 = {0, 1};//Puerta
@@ -446,17 +440,9 @@ void moverJugador() {
     }
 }
 //Se usa centrar el mapa y el jugador en la pantalla
-Vector2 ObtnerCentrar() {
-    Tamano tamano = obtenerTamano(listaMapas[mapaActual]);
-    return {
-        GetScreenWidth()  / 2.0f - (tamano.columnas * tamanoCelda) / 2.0f,
-        GetScreenHeight() / 2.0f - (tamano.filas   * tamanoCelda) / 2.0f
-    };
-}
 void dibujarMapa() {
     Mapa& mapaDondeEstoy = listaMapas[mapaActual];
     Tamano tamano = obtenerTamano(mapaDondeEstoy);
-    Vector2 offset = ObtnerCentrar();
 
     for(int fila = 0; fila < tamano.filas; fila++){
         for(int columna = 0; columna < tamano.columnas; columna++){
@@ -477,8 +463,8 @@ void dibujarMapa() {
 
             Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
             Rectangle destino = {
-                offset.x + columna * tamanoCelda,
-                offset.y + fila * tamanoCelda,
+                (float)(columna * tamanoCelda),
+                (float)(fila * tamanoCelda),
                 (float)tamanoCelda,
                 (float)tamanoCelda
             };
@@ -489,14 +475,8 @@ void dibujarMapa() {
     }
 }
 void dibujarJugador() {
-    Vector2 offset = ObtnerCentrar();
-
-    //Posicion jugador + con mapa centrado
-    Vector2 posicionDibujo = {
-        jugadorPixeles.x + offset.x,
-        jugadorPixeles.y + offset.y
-    };
-
+    Vector2 posicionDibujo = jugadorPixeles;
+    
     Texture2D textura = DOWN6;
     bool voltear = false;
 
@@ -561,12 +541,28 @@ void dibujarJugador() {
     //          textura, origen, destino, pivote, rotacion, color
     DrawTexturePro(textura, origen, destino, {0, 0}, 0.0f, WHITE);
 }
+//camara sigue al jugador
+void dibujarEscena() {
+    ClearBackground(BLACK);
+
+    // La camara mira al centro del jugador
+    camara.target.x = jugadorPixeles.x + tamanoCelda / 2.0f;
+    camara.target.y = jugadorPixeles.y + tamanoCelda / 2.0f;
+
+    // Ese punto aparece en el centro de la pantalla
+    camara.offset.x = GetScreenWidth() / 2.0f;
+    camara.offset.y = GetScreenHeight() / 2.0f;
+
+    BeginMode2D(camara);
+        dibujarMapa();
+        dibujarJugador();
+    EndMode2D();
+}
 void mapa() {
     ClearBackground(BLACK);
 
     moverJugador();
-    dibujarMapa();
-    dibujarJugador();
+    dibujarEscena();
 }
 
 
@@ -584,6 +580,10 @@ int main(){
 
     MapasJuego();
     jugadorPixeles = celdaAPixeles(jugadorPos);
+
+    //CAMARA
+    camara.zoom = 1.0f;       // NUEVO: 1 = tamano normal, 2 = el doble
+    camara.rotation = 0.0f;   // NUEVO: sin rotar
     
     while(!WindowShouldClose()){
         if(IsKeyPressed(KEY_F11)){
