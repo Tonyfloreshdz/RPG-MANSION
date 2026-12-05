@@ -8,18 +8,31 @@ using namespace std;
 
 
 
-const int tamanoCelda = 50; //50x50pix
+const int tamanoCelda = 80; //50x50pix
 //barra de carga
 int progreso = 0;
 //pausa
 bool pausado = false;
 //Player
+int frameJugador = 0;//caminata
+float tiempoFrame = 0.0f;
 Texture2D texturaJugador;
 
 Texture2D texturaPared;
 Texture2D texturaPared2;
+Texture2D texturaz;
+Texture2D texturad;
+
 Texture2D texturaPiso;
 Texture2D texturaPuerta;
+
+//Abajo
+Texture2D DOWN1,DOWN2,DOWN3,DOWN4,DOWN5,DOWN6;
+//Derecha e Izquierda
+Texture2D LF1,LF2,LF3,LF4,LF5,LF6;
+//Arriba
+Texture2D UP1,UP2,UP3,UP4,UP5,UP6;
+
 
 
 
@@ -47,7 +60,7 @@ struct JUGADOR{
     int y;
 };
 JUGADOR jugador = {1,1};
-
+Direccion direccionJugador = NINGUNA;
 
 
 //PANTALLA DE CARGA
@@ -100,6 +113,30 @@ void CargarTexturas(){
     texturaPared2 = LoadTexture("assets/images/Game/Pared2.png");
     texturaPiso = LoadTexture("assets/images/Game/Piso.png");
     texturaPuerta = LoadTexture("assets/images/Game/Puerta.png");
+
+    texturaz = LoadTexture("assets/images/Game/Izq.png");
+    texturad = LoadTexture("assets/images/Game/Der.png");
+
+    DOWN1 = LoadTexture("assets/images/Game/Jugador/Run1.png");
+    DOWN2 = LoadTexture("assets/images/Game/Jugador/Run2.png");
+    DOWN3 = LoadTexture("assets/images/Game/Jugador/Run3.png");
+    DOWN4 = LoadTexture("assets/images/Game/Jugador/Run4.png");
+    DOWN5 = LoadTexture("assets/images/Game/Jugador/Run5.png");
+    DOWN6 = LoadTexture("assets/images/Game/Jugador/Run6.png");
+
+    LF1 = LoadTexture("assets/images/Game/Jugador/Run13.png");
+    LF2 = LoadTexture("assets/images/Game/Jugador/Run14.png");
+    LF3 = LoadTexture("assets/images/Game/Jugador/Run15.png");
+    LF4 = LoadTexture("assets/images/Game/Jugador/Run16.png");
+    LF5 = LoadTexture("assets/images/Game/Jugador/Run17.png");
+    LF6 = LoadTexture("assets/images/Game/Jugador/Run18.png");
+
+    UP1 = LoadTexture("assets/images/Game/Jugador/Run25.png");
+    UP2 = LoadTexture("assets/images/Game/Jugador/Run26.png");
+    UP3 = LoadTexture("assets/images/Game/Jugador/Run27.png");
+    UP4 = LoadTexture("assets/images/Game/Jugador/Run28.png");
+    UP5 = LoadTexture("assets/images/Game/Jugador/Run29.png");
+    UP6 = LoadTexture("assets/images/Game/Jugador/Run30.png");
 }
 
 
@@ -212,16 +249,16 @@ void MapasJuego(){
     listaMapas.resize(3); // Cambia el tamaño del vector a 1 mapa
         // MAPA 0: 10 filas x 10 columnas
         listaMapas[0].celdas = {
-            {1,1,1,3,1,1,3,1,1,1},
-            {1,0,0,0,0,0,0,0,0,1},
-            {1,0,1,1,0,0,1,0,0,1},
-            {1,0,0,0,0,0,1,0,0,1},
-            {1,0,1,0,0,0,0,0,0,2},   // puerta en columna 9, fila 4
-            {1,0,1,0,1,1,0,1,0,1},
-            {1,0,0,0,0,0,0,1,0,1},
-            {1,0,1,1,0,0,0,0,0,1},
-            {1,0,0,0,0,0,0,0,0,1,},
-            {1,1,1,1,1,1,1,1,1,1}
+            {5,1,1,3,1,1,3,1,1,4},
+            {5,0,0,0,0,0,0,0,0,4},
+            {5,0,1,1,0,0,1,0,0,4},
+            {5,0,0,0,0,0,1,0,0,4},
+            {5,0,1,0,0,0,0,0,0,2},   // puerta en columna 9, fila 4
+            {5,0,1,0,1,1,0,1,0,4},
+            {5,0,0,0,0,0,0,1,0,4},
+            {5,0,1,1,0,0,0,0,0,4},
+            {5,0,0,0,0,0,0,0,0,4},
+            {5,1,1,1,1,1,1,1,1,4}
         };
         // MAPA 1: 5 filas x 20 columnas
         // Todas las filas deben tener la misma cantidad de columnas
@@ -232,13 +269,55 @@ void MapasJuego(){
             {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
             {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}
         };
-        listaMapas[2].celdas = {
+/*         listaMapas[2].celdas = {
             {1,1,1,3,1,1,3,1,1,1},
             {1,0,0,1,0,0,0,0,0,1},
             {2,0,1,1,0,0,1,0,0,1},
             {1,0,0,0,1,0,1,0,0,1},
             {1,0,1,0,0,0,1,0,0,2},
             {1,1,1,1,1,1,1,1,1,1},
+        }; */
+        listaMapas[2].celdas = {
+            {5,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,4},
+            {2,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,4},
+            {5,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,0,1,4},
+            {5,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,1,4},
+            {5,0,1,1,1,1,1,0,1,0,1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,0,1,4},
+            {5,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,1,4},
+            {5,0,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,4},
+            {5,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,1,4},
+            {5,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,4},
+            {5,0,1,0,1,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1,4},
+            {5,0,1,0,1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,4},
+            {5,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,4},
+            {5,1,1,0,1,0,1,1,1,1,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,1,1,0,1,4},
+            {5,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,1,0,1,4},
+            {5,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,0,1,4},
+            {5,0,1,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,4},
+            {5,0,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,4},
+            {5,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,0,1,0,1,4},
+            {5,0,1,0,1,0,1,1,1,0,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0,1,0,1,1,1,1,1,1,1,1,1,0,1,4},
+            {5,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,1,4},
+            {5,0,1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,4},
+            {5,0,1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,1,0,1,4},
+            {5,0,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,4},
+            {5,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,1,4},
+            {5,0,1,1,1,0,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,1,1,4},
+            {5,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,1,4},
+            {5,1,1,1,1,1,1,0,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,4},
+            {5,0,0,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,1,0,1,4},
+            {5,0,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,4},
+            {5,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,1,4},
+            {5,1,1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1,4},
+            {5,0,1,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,1,4},
+            {5,0,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,4},
+            {5,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,0,1,0,1,4},
+            {5,0,1,1,1,0,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,4},
+            {5,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,0,1,4},
+            {5,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,0,1,4},
+            {5,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,2},
+            {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+            {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
         };
 
         Pos puertaMapa0 = {9, 4};//Puerta
@@ -252,7 +331,7 @@ void MapasJuego(){
         Pos llegadaEnMapa2 = {1, 2};//Llegada
         agregarPuerta(1, puertaMapa1_1, 2, llegadaEnMapa2);
 
-        Pos puertaMapa2 = {0, 2};//Puerta
+        Pos puertaMapa2 = {0, 1};//Puerta
         Pos llegadaEnMapa1_1 = {18, 2};//Llegada
         agregarPuerta(2, puertaMapa2, 1, llegadaEnMapa1_1);
 }
@@ -277,7 +356,8 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta){
     // Primero fila (y), luego columna (x)
     int valorCelda = mapa.celdas[posicion.y][posicion.x];
 
-    if(valorCelda == 1 || valorCelda == 3){   // 1 = pared, 3 = celda especial
+    if(valorCelda == 1 || valorCelda == 3 || 
+        valorCelda == 4 || valorCelda == 5){
         return false;
     }
     if(valorCelda == 2 && puertaAbierta == false){   // 2 = puerta cerrada
@@ -306,22 +386,27 @@ void revisarPuerta(){
 void moverJugador() {
     Mapa& mapaDondeEstoy = listaMapas[mapaActual];
 
-    // 1) Si NO esta caminando, revisamos si hay una tecla sostenida
+    //si no camina, verificar si hay tecla sostenida
     if(jugadorMoviendose == false){
         Pos posicionNueva = jugadorPos;
         bool seMovioConTeclado = false;
 
         if(IsKeyDown(KEY_W)){
             posicionNueva.y = posicionNueva.y - 1;
+            direccionJugador = ARRIBA;
             seMovioConTeclado = true;
+
         }else if(IsKeyDown(KEY_S)){
             posicionNueva.y = posicionNueva.y + 1;
+            direccionJugador = ABAJO;
             seMovioConTeclado = true;
         }else if(IsKeyDown(KEY_A)){
             posicionNueva.x = posicionNueva.x - 1;
+            direccionJugador = IZQUIERDA;
             seMovioConTeclado = true;
         }else if(IsKeyDown(KEY_D)){
             posicionNueva.x = posicionNueva.x + 1;
+            direccionJugador = DERECHA;
             seMovioConTeclado = true;
         }
 
@@ -332,7 +417,7 @@ void moverJugador() {
             }
         }
     }
-    // 2) Si esta caminando, avanza un poco hacia su celda
+    //avanza un poco hacia la celda objetivo
     if(jugadorMoviendose == true){
         Vector2 objetivo = celdaAPixeles(jugadorPos);
 
@@ -344,10 +429,19 @@ void moverJugador() {
 
         bool llego = moverHaciaObjetivo(jugadorPixeles, objetivo, velocidadActual);
 
-        // 3) Al llegar a la celda, revisamos si era una puerta
+        //verifica si es puerta
         if(llego == true){
             jugadorMoviendose = false;
             revisarPuerta();
+        }
+
+        tiempoFrame += GetFrameTime();
+        if(tiempoFrame >= 0.12f){
+            tiempoFrame = 0.0f;
+            frameJugador++;
+            if(frameJugador > 4){
+                frameJugador = 0;
+            }
         }
     }
 }
@@ -375,6 +469,10 @@ void dibujarMapa() {
                 textura = texturaPared2;
             }else if(valorCelda == 2){            // 2 = puerta
                 textura = texturaPuerta;
+            }else if(valorCelda == 4){
+                textura = texturaz;
+            }else if(valorCelda == 5){
+                textura = texturad;
             }
 
             Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
@@ -399,13 +497,69 @@ void dibujarJugador() {
         jugadorPixeles.y + offset.y
     };
 
-    DrawTextureEx(
-        texturaJugador, //textura
+    Texture2D textura = DOWN6;
+    bool voltear = false;
+
+    if(direccionJugador == ABAJO){
+        textura = DOWN6;
+        if(jugadorMoviendose == true){
+            if(frameJugador == 0) textura = DOWN1;
+            if(frameJugador == 1) textura = DOWN2;
+            if(frameJugador == 2) textura = DOWN3;
+            if(frameJugador == 3) textura = DOWN4;
+            if(frameJugador == 4) textura = DOWN5;
+        }
+    }
+    if(direccionJugador == ARRIBA){
+        textura = UP6;
+        if(jugadorMoviendose == true){
+            if(frameJugador == 0) textura = UP1;
+            if(frameJugador == 1) textura = UP2;
+            if(frameJugador == 2) textura = UP3;
+            if(frameJugador == 3) textura = UP4;
+            if(frameJugador == 4) textura = UP5;
+        }
+    }
+
+    if(direccionJugador == DERECHA || direccionJugador == IZQUIERDA){
+        textura = LF6;
+        if(jugadorMoviendose == true){
+            if(frameJugador == 0) textura = LF1;
+            if(frameJugador == 1) textura = LF2;
+            if(frameJugador == 2) textura = LF3;
+            if(frameJugador == 3) textura = LF4;
+            if(frameJugador == 4) textura = LF5;
+        }
+        if(direccionJugador == IZQUIERDA){
+            voltear = true;
+        }
+    }
+
+     // Dibujo con posible volteo
+    float ancho = (float)textura.width;
+    float alto  = (float)textura.height;
+
+    Rectangle origen = {0, 0, ancho, alto};
+    if(voltear == true){
+        origen.width = -ancho;   // ancho negativo = imagen en espejo
+    }
+
+    Rectangle destino = {
+        posicionDibujo.x,
+        posicionDibujo.y,
+        ancho * 2.5f,
+        alto * 2.5f
+    };
+
+    /* rawTextureEx(
+        textura, //textura jugador
         posicionDibujo, //posicion
         0.0f, //rotacion
-        2.5f, //escala
+        2.0f, //escala
         WHITE
-    );
+    ); */
+    //          textura, origen, destino, pivote, rotacion, color
+    DrawTexturePro(textura, origen, destino, {0, 0}, 0.0f, WHITE);
 }
 void mapa() {
     ClearBackground(BLACK);
@@ -423,11 +577,10 @@ int main(){
     
     InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
     CargarTexturas();
-    texturaJugador = LoadTexture("assets/images/Game/Jugador.png");
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
-    Pantalla PantallaActual = CARGA;
+    Pantalla PantallaActual = JUEGO;
 
     MapasJuego();
     jugadorPixeles = celdaAPixeles(jugadorPos);
