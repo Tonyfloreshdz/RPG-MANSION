@@ -4,6 +4,10 @@
 //#include <queue>
 //#include <cmath>
 
+#include <cstdlib>
+#define PL_MPEG_IMPLEMENTATION
+#include "pl_mpeg.h"
+
 using namespace std;
 
 
@@ -566,6 +570,34 @@ void mapa() {
 }
 
 
+void ReproducirIntro(){
+    plm_t *plm = plm_create_with_filename("assets/Media/V1.mpg");
+    if (!plm) return;                                   // Si no existe, sigue el juego
+
+    int w = plm_get_width(plm), h = plm_get_height(plm);
+    unsigned char *px = (unsigned char *)calloc(w * h * 3, 1);
+    Texture2D tex = LoadTextureFromImage(Image{ px, w, h, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8 });
+
+    plm_set_audio_enabled(plm, false);
+    SetTargetFPS((int)plm_get_framerate(plm));          // Un cuadro del juego = un cuadro del video
+
+    while (!WindowShouldClose() && !plm_has_ended(plm) && !IsKeyPressed(KEY_ENTER))
+    {
+        plm_frame_t *f = plm_decode_video(plm);
+        if (f) { plm_frame_to_rgb(f, px, w * 3); UpdateTexture(tex, px); }
+
+        BeginDrawing();
+        DrawTexturePro(tex, Rectangle{ 0, 0, (float)w, (float)h },
+                       Rectangle{ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() },
+                       Vector2{ 0, 0 }, 0, WHITE);
+        EndDrawing();
+    }
+
+    UnloadTexture(tex);
+    plm_destroy(plm);
+    free(px);
+    SetTargetFPS(60);
+}
 
 int main(){
     int ancho = GetMonitorWidth(0);
@@ -584,8 +616,20 @@ int main(){
     //CAMARA
     camara.zoom = 1.0f;       // NUEVO: 1 = tamano normal, 2 = el doble
     camara.rotation = 0.0f;   // NUEVO: sin rotar
-    
+
+    //Audio
+    InitAudioDevice();
+    Music musica = LoadMusicStream("assets/sounds/M1.mp3");
+    musica.looping = true;    // Que se repita
+    SetMusicVolume(musica, 0.5f);   // Volumen de 0.0 a 1.0
+    PlayMusicStream(musica);
+
+    //video
+    ReproducirIntro();
+
     while(!WindowShouldClose()){
+        UpdateMusicStream(musica);
+
         if(IsKeyPressed(KEY_F11)){
             ToggleFullscreen();
         }
@@ -641,6 +685,8 @@ int main(){
         }
         EndDrawing();
     }
+    UnloadMusicStream(musica);   // Liberar memoria
+    CloseAudioDevice();
     CloseWindow();
     return 0;
 }
