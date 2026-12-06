@@ -118,19 +118,44 @@ Pantalla pantallaMenu() {
 
 // Secciones
 void Codex(Rectangle dstDiario){
-    //sepa la bola
+    
+    float altoPantalla = (float)GetScreenHeight();
+    float tamy = altoPantalla * 0.93f;
+    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
+    float tamx = tamy*Relaspecto;
+    float posy = (altoPantalla - tamy) * 0.5f;
+    
+    DrawText("Codex", tamx, posy, 40, BLACK);
 } 
 
 void Personajes(Rectangle dstDiario){
-    //sepa la bola
+    float altoPantalla = (float)GetScreenHeight();
+    float tamy = altoPantalla * 0.93f;
+    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
+    float tamx = tamy*Relaspecto;
+    float posy = (altoPantalla - tamy) * 0.5f;
+    
+    DrawText("Personajes", tamx, posy, 40, BLACK);
 } 
 
 void Inventario(Rectangle dstDiario){
-    //sepa la bola
+    float altoPantalla = (float)GetScreenHeight();
+    float tamy = altoPantalla * 0.93f;
+    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
+    float tamx = tamy*Relaspecto;
+    float posy = (altoPantalla - tamy) * 0.5f;
+    
+    DrawText("Inventario", tamx, posy, 40, BLACK);
 } 
 
 void Notas(Rectangle dstDiario){
-    //sepa la bola
+    float altoPantalla = (float)GetScreenHeight();
+    float tamy = altoPantalla * 0.93f;
+    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
+    float tamx = tamy*Relaspecto;
+    float posy = (altoPantalla - tamy) * 0.5f;
+    
+    DrawText("Notas", tamx, posy, 40, BLACK);
 }
 
 Rectangle DistDiario(float& animentrada, float& fo){
@@ -165,7 +190,6 @@ void animacionDiario(
     float& animentrada
 ){
 
-    float dt = GetFrameTime();
     float f = 0.0f;
     Rectangle dstDiario = DistDiario(animentrada, f);
 
@@ -287,7 +311,7 @@ void validarDiario(Rectangle idleDiario, bool hoverDiario){
         int textox = (int)(idleDiario.x + idleDiario.width - anchoTexto)* 0.05f;
         int textoy = (int)(idleDiario.y + idleDiario.height - 30)* 0.05f;
         DrawText(textoDiario, textox, textoy, 30, hoverDiario ? BLACK : RED);
-        
+
         if(hoverDiario && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             diarioAbierto=true;
             animentrada = 0.0f;
