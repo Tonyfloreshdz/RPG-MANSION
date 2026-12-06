@@ -107,12 +107,48 @@ Pantalla pantallaMenu() {
     return MENU;
 }
 
+//inventario
+void Inventario(int ancho, int alto){
+    static float animentrada = 0.0f;
+    float x = GetFrameTime();
+    animacionDiario(texturaDiario, (float)ancho, (float)alto, animentrada, x);
+}
+
+void animacionDiario(
+    Texture2D texturaDiario,
+    float ancho,
+    float alto, float& animentrada, float x
+){
+
+    float velEntrada = 3.0f;
+    animentrada += x*velEntrada;
+    if(animentrada > 1.0f){
+        animentrada = 1.0f;
+    }
+    float f = 1.0f - (1.0f-animentrada)*(1.0f-animentrada);
+    float tamy = alto*0.85f;
+    float posy = (alto-tamy)*0.5f;
+
+    if(IsTextureValid(texturaDiario)){
+        float Relaspecto = (float)texturaDiario.width/(float)texturaDiario.height;
+        float aux=tamy*Relaspecto;
+        float inicio = ancho + 40.0f;
+        float fin = ancho - aux - 40.0f;
+        float actual = inicio + (fin - inicio)* f;
+
+        Rectangle srcDiario = {0.0f, 0.0f, (float)texturaDiario.width, (float)texturaDiario.height};
+        Rectangle dstDiario = {actual, posy, aux, tamy};
+        DrawTexturePro(texturaDiario, srcDiario,dstDiario, {0.0f, 0.0f}, 0.0f, WHITE);  
+    }
+}
+
 void CargarTexturas() {
     texturaJugador = LoadTexture("assets/images/Game/Jugador.png");
     texturaPared = LoadTexture("assets/images/Game/Pared.png");
     texturaPared2 = LoadTexture("assets/images/Game/Pared2.png");
     texturaPiso = LoadTexture("assets/images/Game/Piso.png");
     texturaPuerta = LoadTexture("assets/images/Game/Puerta.png");
+    texturaDiario = LoadTexture("assets/images/Game/Diario.png");
 
     texturaz = LoadTexture("assets/images/Game/Izq.png");
     texturad = LoadTexture("assets/images/Game/Der.png");
@@ -656,6 +692,7 @@ int main() {
 
     InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
     CargarTexturas();
+    Inventario(ancho, alto);
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
