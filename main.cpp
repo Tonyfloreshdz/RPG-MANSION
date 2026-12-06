@@ -4,15 +4,11 @@
 #include <string>
 #include <cmath>
 
-
-#include <cstdlib>
-#define PL_MPEG_IMPLEMENTATION
-#include "pl_mpeg.h"
-
 using namespace std;
 
-const int tamanoCelda = 80; //50x50pix
-//camara
+const int tamanoCelda = 80; // 80x80 pix
+
+// Camara
 Camera2D camara = { 0 };
 
 // Barra de carga
@@ -398,56 +394,31 @@ void moverJugador() {
 
     if (jugadorMoviendose == false) {
         Pos posicionNueva = jugadorPos;
-        bool MovAnimacion = false;
+        bool seMovioConTeclado = false;
 
-        bool MovArriba = IsKeyDown(KEY_W);
-        bool MovAbajo = IsKeyDown(KEY_S);
-        bool MovIzquierda = IsKeyDown(KEY_A);
-        bool MovDerecha = IsKeyDown(KEY_D);
-
-        //Si hay control conectado
-         if(IsGamepadAvailable(0)){
-        float palancaX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
-        float palancaY = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y);
-
-        // 0.5 = debe empujar la palanca la mitad para que cuente
-        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_UP) || palancaY < -0.5f){
-            MovArriba = true;
-        }
-        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN) || palancaY > 0.5f){
-            MovAbajo = true;
-        }
-        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT) || palancaX < -0.5f){
-            MovIzquierda = true;
-        }
-        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT) || palancaX > 0.5f){
-            MovDerecha = true;
-        }
-           
-           
-        if(MovArriba){
-            posicionNueva.y = posicionNueva.y - 1;
+        if (IsKeyDown(KEY_W)) {
+            posicionNueva.y -= 1;
             direccionJugador = ARRIBA;
-            MovAnimacion = true;
-        }else if(MovAbajo){
-            posicionNueva.y = posicionNueva.y + 1;
+            seMovioConTeclado = true;
+        } else if (IsKeyDown(KEY_S)) {
+            posicionNueva.y += 1;
             direccionJugador = ABAJO;
-            MovAnimacion = true;
-        }else if(MovIzquierda){
-            posicionNueva.x = posicionNueva.x - 1;
+            seMovioConTeclado = true;
+        } else if (IsKeyDown(KEY_A)) {
+            posicionNueva.x -= 1;
             direccionJugador = IZQUIERDA;
-            MovAnimacion = true;
-        }else if(MovDerecha){
-            posicionNueva.x = posicionNueva.x + 1;
+            seMovioConTeclado = true;
+        } else if (IsKeyDown(KEY_D)) {
+            posicionNueva.x += 1;
             direccionJugador = DERECHA;
-            MovAnimacion = true;
+            seMovioConTeclado = true;
         }
 
-
-        if(MovAnimacion == true){
-            if(esTransitable(mapaDondeEstoy, posicionNueva, puertaAbierta) == true){
-                jugadorPos = posicionNueva;     // celda a la que va
-                jugadorMoviendose = true;       // empieza a caminar hacia ella
+        if (seMovioConTeclado) {
+            // CONEXION: Ahora consulta si la puerta de ESTE mapa está abierta
+            if (esTransitable(mapaDondeEstoy, posicionNueva, mapaDondeEstoy.puertaAbierta)) {
+                jugadorPos = posicionNueva;
+                jugadorMoviendose = true;
             }
         }
     }
@@ -679,37 +650,6 @@ void mapa() {
     dibujarUIEnigma();
 }
 
-
-void ReproducirIntro(){
-    plm_t *plm = plm_create_with_filename("assets/Media/V1.mpg");
-    if (!plm) return;                                   // Si no existe, sigue el juego
-
-    int w = plm_get_width(plm), h = plm_get_height(plm);
-    unsigned char *px = (unsigned char *)calloc(w * h * 3, 1);
-    Texture2D tex = LoadTextureFromImage(Image{ px, w, h, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8 });
-
-    plm_set_audio_enabled(plm, false);
-    SetTargetFPS((int)plm_get_framerate(plm));          // Un cuadro del juego = un cuadro del video
-
-    while (!WindowShouldClose() && !plm_has_ended(plm) && !IsKeyPressed(KEY_ENTER))
-    {
-        plm_frame_t *f = plm_decode_video(plm);
-        if (f) { plm_frame_to_rgb(f, px, w * 3); UpdateTexture(tex, px); }
-
-        BeginDrawing();
-        DrawTexturePro(tex, Rectangle{ 0, 0, (float)w, (float)h },
-                       Rectangle{ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() },
-                       Vector2{ 0, 0 }, 0, WHITE);
-        EndDrawing();
-    }
-
-    UnloadTexture(tex);
-    plm_destroy(plm);
-    free(px);
-    SetTargetFPS(60);
-}
-
-
 int main() {
     int ancho = GetMonitorWidth(0);
     int alto = GetMonitorHeight(0);
@@ -719,29 +659,16 @@ int main() {
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
-    Pantalla PantallaActual = MENU;
+    Pantalla PantallaActual = JUEGO;
 
     MapasJuego();
     jugadorPixeles = celdaAPixeles(jugadorPos);
 
-    //CAMARA
-    camara.zoom = 1.0f;       // NUEVO: 1 = tamano normal, 2 = el doble
-    camara.rotation = 0.0f;   // NUEVO: sin rotar
+    camara.zoom = 1.0f;
+    camara.rotation = 0.0f;
 
-    //Audio
-    InitAudioDevice();
-    Music musica = LoadMusicStream("assets/sounds/M1.mp3");
-    musica.looping = true;    // Que se repita
-    SetMusicVolume(musica, 0.5f);   // Volumen de 0.0 a 1.0
-    PlayMusicStream(musica);
-
-    //video
-    ReproducirIntro();
-
-    while(!WindowShouldClose()){
-        UpdateMusicStream(musica);
-
-        if(IsKeyPressed(KEY_F11)){
+    while (!WindowShouldClose()) {
+        if (IsKeyPressed(KEY_F11)) {
             ToggleFullscreen();
         }
         if (IsKeyPressed(KEY_F4)) {
@@ -762,7 +689,7 @@ int main() {
                 break;
 
             case JUEGO:
-                if(IsKeyPressed(KEY_ESCAPE) || IsGamepadButtonPressed(0, GAMEPAD_BUTTON_MIDDLE_LEFT)){
+                if (IsKeyPressed(KEY_ESCAPE)) {
                     pausado = !pausado;
                 }
                 if (!pausado) {
@@ -777,8 +704,6 @@ int main() {
         }
         EndDrawing();
     }
-    UnloadMusicStream(musica);   // Liberar memoria
-    CloseAudioDevice();
     CloseWindow();
     return 0;
 }
