@@ -117,19 +117,19 @@ Pantalla pantallaMenu() {
 }
 
 // Secciones
-void Codex(){
+void Codex(Rectangle dstDiario){
     //sepa la bola
 } 
 
-void Personajes(){
+void Personajes(Rectangle dstDiario){
     //sepa la bola
 } 
 
-void Inventario(){
+void Inventario(Rectangle dstDiario){
     //sepa la bola
 } 
 
-void Notas(){
+void Notas(Rectangle dstDiario){
     //sepa la bola
 }
 
@@ -241,22 +241,26 @@ void animacionDiario(
         animentrada = 0.0f;
     }
 
+    if(IsTextureValid(texturaDiario)){
+        Rectangle DiarioIm = {0.0f, 0.0f, (float)texturaDiario.width, (float)texturaDiario.height};
+        DrawTexturePro(texturaDiario, DiarioIm, dstDiario, {0.0f, 0.0f}, 0.0f, WHITE);
+    }
 
     switch(seccionA){
         case 0:
-            Codex();
+            Codex(dstDiario);
             break;
         
         case 1:
-            Personajes();
+            Personajes(dstDiario);
             break;
 
         case 2:
-            Inventario();
+            Inventario(dstDiario);
             break;
 
         case 3:
-            Notas();
+            Notas(dstDiario);
             break;
 
     }
@@ -270,9 +274,20 @@ void Diario(float& animentrada){
 
 void validarDiario(Rectangle idleDiario, bool hoverDiario){
     if(!diarioAbierto){
-        DrawRectangleRec(idleDiario, WHITE);
-        DrawText("Diario", (int)idleDiario.x, (int)idleDiario.y + 3, 35, hoverDiario ? WHITE : DARKPURPLE);
 
+        if(IsTextureValid(texturaFlechaBlanca)){
+            Rectangle ScF = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
+            DrawTexturePro(texturaFlechaBlanca, ScF, idleDiario, {0.0f, 0.0f}, 0.0f, hoverDiario ? BLACK : RED);
+        }else{
+            DrawRectangleRec(idleDiario, WHITE);
+        }
+        
+        const char* textoDiario = "Diario";
+        int anchoTexto = MeasureText(textoDiario, 30);
+        int textox = (int)(idleDiario.x + idleDiario.width - anchoTexto)* 0.05f;
+        int textoy = (int)(idleDiario.y + idleDiario.height - 30)* 0.05f;
+        DrawText(textoDiario, textox, textoy, 30, hoverDiario ? BLACK : RED);
+        
         if(hoverDiario && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             diarioAbierto=true;
             animentrada = 0.0f;
