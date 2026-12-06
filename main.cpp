@@ -119,43 +119,25 @@ Pantalla pantallaMenu() {
 // Secciones
 void Codex(Rectangle dstDiario){
     
-    float altoPantalla = (float)GetScreenHeight();
-    float tamy = altoPantalla * 0.93f;
-    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
-    float tamx = tamy*Relaspecto;
-    float posy = (altoPantalla - tamy) * 0.5f;
-    
-    DrawText("Codex", tamx, posy, 40, BLACK);
+    DrawText("Codex", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
 } 
 
 void Personajes(Rectangle dstDiario){
-    float altoPantalla = (float)GetScreenHeight();
-    float tamy = altoPantalla * 0.93f;
-    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
-    float tamx = tamy*Relaspecto;
-    float posy = (altoPantalla - tamy) * 0.5f;
-    
-    DrawText("Personajes", tamx, posy, 40, BLACK);
+
+        DrawText("Personajes", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+
 } 
 
 void Inventario(Rectangle dstDiario){
-    float altoPantalla = (float)GetScreenHeight();
-    float tamy = altoPantalla * 0.93f;
-    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
-    float tamx = tamy*Relaspecto;
-    float posy = (altoPantalla - tamy) * 0.5f;
-    
-    DrawText("Inventario", tamx, posy, 40, BLACK);
+
+        DrawText("Invetntario", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+
 } 
 
 void Notas(Rectangle dstDiario){
-    float altoPantalla = (float)GetScreenHeight();
-    float tamy = altoPantalla * 0.93f;
-    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
-    float tamx = tamy*Relaspecto;
-    float posy = (altoPantalla - tamy) * 0.5f;
-    
-    DrawText("Notas", tamx, posy, 40, BLACK);
+
+        DrawText("Notas", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+
 }
 
 Rectangle DistDiario(float& animentrada, float& fo){
@@ -176,8 +158,8 @@ Rectangle DistDiario(float& animentrada, float& fo){
     float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
     float tamx = tamy*Relaspecto;
     float posy = (altoPantalla - tamy) * 0.5f;
-    float margen = 0.0f;
-    float inicio = anchoPantalla + tamx;
+    float margen = 20.0f;
+    float inicio = anchoPantalla + tamx + 40.0f;
     float fin = anchoPantalla - tamx - margen;
     float posx = inicio + (fin-inicio)*f;
     return {posx, posy, tamx, tamy};
@@ -189,7 +171,7 @@ void animacionDiario(
     Texture2D texturaDiario,
     float& animentrada
 ){
-
+    float tf = GetFrameTime();
     float f = 0.0f;
     Rectangle dstDiario = DistDiario(animentrada, f);
 
@@ -197,9 +179,9 @@ void animacionDiario(
     float altoPantalla = (float)GetScreenHeight();
     Vector2 mousepos = GetMousePosition();
     const char* etiquetas[4] = {"Codex", "Personajes", "Inventario", "Notas"};
-    float altoFlecha = 50.0f;
-    float anchoFlecha = (texturaFlechaBlanca.height > 0) ? (altoFlecha * ((float)texturaFlechaBlanca.width/(float)texturaFlechaBlanca.height)):170.0f;
-    float separacion= 10.0f;
+    float altoFlecha = (texturaFlechaBlanca.height > 0) ? (altoFlecha * ((float)texturaFlechaBlanca.width/(float)texturaFlechaBlanca.height)):60.0f;
+    float anchoFlecha = (texturaFlechaBlanca.height > 0) ? (altoFlecha * ((float)texturaFlechaBlanca.width/(float)texturaFlechaBlanca.height)):180.0f;
+    float separacion= 15.0f;
     float baseY = dstDiario.y + 45.0f;
 
     //flechaBlanca
@@ -208,13 +190,27 @@ void animacionDiario(
         float inicio = dstDiario.x - (anchoFlecha * 0.5f); //mitad oculta
         float fin = dstDiario.x - anchoFlecha - 20.0f;
         float sua = 1.0f - powf(1.0f - animFlecha[i], 3.0f); //suavizado
-        float Dest = inicio + (fin - inicio) * sua;
-        float mFuera = anchoPantalla + anchoFlecha + 40.0f;
+        float Dest = inicio + (fin - inicio) * animFlecha[i];
+        float mFuera = anchoPantalla + anchoFlecha + 60.0f;
         float posx = mFuera + (Dest - mFuera) * f;
         float posy = baseY + i * (altoFlecha + separacion);
         
         Rectangle rectFlecha = {posx, posy, anchoFlecha, altoFlecha};
         bool hoverFlecha = CheckCollisionPointRec(mousepos,rectFlecha);
+
+        float obj = (hoverFlecha || i ==seccionA) ? 1.0f : 0.0f;
+        float velFlecha = 8.0f;
+        for(int i = 0; i<4; i++){
+            
+            if(animFlecha[i] < obj){
+                animFlecha[i] += tf * velFlecha;
+
+                if(animFlecha[i] > obj) animFlecha[i] = obj;
+            }else if (animFlecha[i] > obj){
+                animFlecha[i] -= tf* velFlecha;
+                if(animFlecha[i] < obj) animFlecha[i] = obj;
+            }
+        }
 
         if(IsTextureValid(texturaFlechaBlanca)){
             Rectangle FB = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
@@ -225,8 +221,8 @@ void animacionDiario(
 
         int postexto = MeasureText(etiquetas[i], 30);
         int textox = (int)(rectFlecha.x + (rectFlecha.width - postexto) * 0.05f);
-        int textoy = (int)(rectFlecha.y + (rectFlecha.height - 20) * 0.05f);
-        DrawText(etiquetas[i], textox, textoy, 20, BLACK);
+        int textoy = (int)(rectFlecha.y + (rectFlecha.height - 30) * 0.05f);
+        DrawText(etiquetas[i], textox, textoy, 30, BLACK);
 
         if(hoverFlecha && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             seccionA = i;
@@ -235,10 +231,8 @@ void animacionDiario(
 
     //Flecha Roja
 
-    float altoRoja = 60.0f;
-    float anchoRoja = (texturaFlechaRoja.height > 0) ? (altoRoja * ((float)texturaFlechaRoja.width/(float)texturaFlechaRoja.height)):170.0f;
-    //float separacion= 10.0f;
-    //float baseY = dstDiario.y + 45.0f;
+    float altoRoja = (texturaFlechaRoja.height > 0) ? (altoRoja * ((float)texturaFlechaRoja.width/(float)texturaFlechaRoja.height)):60.0f;
+    float anchoRoja = (texturaFlechaRoja.height > 0) ? (altoRoja * ((float)texturaFlechaRoja.width/(float)texturaFlechaRoja.height)):180.0f;
     float inicioRoja = dstDiario.x - (anchoRoja * 0.5f);
     float finRoja = dstDiario.x - anchoRoja - 20.0f;
     float DestR = inicioRoja + (finRoja - inicioRoja) * 0.05f;
@@ -257,7 +251,7 @@ void animacionDiario(
     const char* textoRoja = "Cerrar";
     int postextoR = MeasureText(textoRoja, 30);
     int textoRx = (int)(rectRoja.x + (rectRoja.width - postextoR) * 0.05f);
-    int textoRy = (int)(rectRoja.y + (rectRoja.height - 20) * 0.05f);
+    int textoRy = (int)(rectRoja.y + (rectRoja.height - 30) * 0.05f);
     DrawText(textoRoja, textoRx, textoRy, 30, BLACK);
 
     if(hoverRoja && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
@@ -315,7 +309,14 @@ void validarDiario(Rectangle idleDiario, bool hoverDiario){
         if(hoverDiario && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             diarioAbierto=true;
             animentrada = 0.0f;
+            seccionA = 0;
+            animFlecha[0] = 1.0f;
+            animFlecha[1] = 0.0f;
+            animFlecha[2] = 0.0f;
+            animFlecha[3] = 0.0f;
+
         }
+
     }else{
         Diario(animentrada);
     }
@@ -328,7 +329,7 @@ void CargarTexturas() {
     texturaPiso = LoadTexture("assets/images/Game/Piso.png");
     texturaPuerta = LoadTexture("assets/images/Game/Puerta.png");
     texturaDiario = LoadTexture("assets/images/Game/Diario.png");
-    texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png";)
+    texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png");
     texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
 
     texturaz = LoadTexture("assets/images/Game/Izq.png");
