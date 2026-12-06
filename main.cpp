@@ -643,7 +643,7 @@ int main(){
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
-    Pantalla PantallaActual = JUEGO;
+    Pantalla PantallaActual = MENU;
 
     MapasJuego();
     jugadorPixeles = celdaAPixeles(jugadorPos);
