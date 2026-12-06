@@ -399,49 +399,30 @@ void moverJugador() {
         Pos posicionNueva = jugadorPos;
         bool MovAnimacion = false;
 
-        bool MovArriba = IsKeyDown(KEY_W);
-        bool MovAbajo = IsKeyDown(KEY_S);
-        bool MovIzquierda = IsKeyDown(KEY_A);
-        bool MovDerecha = IsKeyDown(KEY_D);
+        float palancaX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
+        float palancaY = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y);
 
-        //Si hay control conectado
-         if(IsGamepadAvailable(0)){
-            float palancaX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
-            float palancaY = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y);
-
-            // 0.5 = debe empujar la palanca la mitad para que cuente
-            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_UP) || palancaY < -0.5f){
-                MovArriba = true;
-            }
-            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN) || palancaY > 0.5f){
-                MovAbajo = true;
-            }
-            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT) || palancaX < -0.5f){
-                MovIzquierda = true;
-            }
-            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT) || palancaX > 0.5f){
-                MovDerecha = true;
-            }
-        }
-
-        if(MovArriba){
+        // 0.5 = debe empujar la palanca la mitad para que cuente
+        if(IsKeyDown(KEY_W) || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_UP) || palancaY < -0.5f){
             posicionNueva.y = posicionNueva.y - 1;
             direccionJugador = ARRIBA;
             MovAnimacion = true;
-        }else if(MovAbajo){
+        }
+        else if(IsKeyDown(KEY_S) || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN) || palancaY > 0.5f){
             posicionNueva.y = posicionNueva.y + 1;
             direccionJugador = ABAJO;
             MovAnimacion = true;
-        }else if(MovIzquierda){
+        }
+        else if(IsKeyDown(KEY_A) || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT) || palancaX < -0.5f){
             posicionNueva.x = posicionNueva.x - 1;
             direccionJugador = IZQUIERDA;
             MovAnimacion = true;
-        }else if(MovDerecha){
+        }
+        else if(IsKeyDown(KEY_D) || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT) || palancaX > 0.5f){
             posicionNueva.x = posicionNueva.x + 1;
             direccionJugador = DERECHA;
             MovAnimacion = true;
         }
-
 
         if (MovAnimacion == true){
             // CONEXION: Ahora consulta si la puerta de ESTE mapa está abierta
@@ -456,7 +437,7 @@ void moverJugador() {
         Vector2 objetivo = celdaAPixeles(jugadorPos);
 
         float velocidadActual = velocidadJugador;
-        if (IsKeyDown(KEY_LEFT_SHIFT)) {
+        if (IsKeyDown(KEY_LEFT_SHIFT) || GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_TRIGGER) > 0.0f) {
             velocidadActual = velocidadJugadorCorriendo;
         }
 
