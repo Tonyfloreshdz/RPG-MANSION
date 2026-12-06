@@ -187,6 +187,7 @@ void animacionDiario(
     //flechaBlanca
 
     for(int i = 0; i<4; i++){
+
         float inicio = dstDiario.x - (anchoFlecha * 0.5f); //mitad oculta
         float fin = dstDiario.x - anchoFlecha - 20.0f;
         float sua = 1.0f - powf(1.0f - animFlecha[i], 3.0f); //suavizado
@@ -200,16 +201,14 @@ void animacionDiario(
 
         float obj = (hoverFlecha || i ==seccionA) ? 1.0f : 0.0f;
         float velFlecha = 8.0f;
-        for(int i = 0; i<4; i++){
-            
-            if(animFlecha[i] < obj){
-                animFlecha[i] += tf * velFlecha;
 
-                if(animFlecha[i] > obj) animFlecha[i] = obj;
-            }else if (animFlecha[i] > obj){
-                animFlecha[i] -= tf* velFlecha;
-                if(animFlecha[i] < obj) animFlecha[i] = obj;
-            }
+        if(animFlecha[i] < obj){
+            animFlecha[i] += tf * velFlecha;
+
+            if(animFlecha[i] > obj) animFlecha[i] = obj;
+        }else if (animFlecha[i] > obj){
+            animFlecha[i] -= tf* velFlecha;
+            if(animFlecha[i] < obj) animFlecha[i] = obj;
         }
 
         if(IsTextureValid(texturaFlechaBlanca)){
@@ -291,22 +290,50 @@ void Diario(float& animentrada){
 }
 
 void validarDiario(Rectangle idleDiario, bool hoverDiario){
+
+    float tf = GetFrameTime();
+    float anchoPantalla = (float)GetScreenWidth();
+    Vector2 mousepos = GetMousePosition();
+
     if(!diarioAbierto){
 
-        if(IsTextureValid(texturaFlechaBlanca)){
-            Rectangle ScF = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
-            DrawTexturePro(texturaFlechaBlanca, ScF, idleDiario, {0.0f, 0.0f}, 0.0f, hoverDiario ? BLACK : RED);
-        }else{
-            DrawRectangleRec(idleDiario, WHITE);
+        float anchoB = (texturaFlechaBlanca.width > 0) ? (float)texturaFlechaBlanca.width : 180.0f;
+        float altoB = (texturaFlechaBlanca.height > 0) ? (float)texturaFlechaBlanca.height : 60.0f;
+        float posBy = 25.0f;
+        float InicioB = anchoPantalla - (anchoB * 0.5f);
+        float finB = anchoPantalla - anchoB - 15.0f;
+        float posBx = animFlecha[0] + (finB - InicioB) * animFlecha[0];
+        if(animFlecha[0] == 0.0f) posBx = InicioB;
+
+        Rectangle rectB = {posBx, posBy, anchoB, altoB};
+        bool hoverB = CheckCollisionPointRec(mousepos, rectB);
+        float objB = hoverB ? 1.0f : 0.0f;
+        float velB = 8.0f;
+
+        if(animFlecha[0] < objB){
+            animFlecha[0] += tf * velB;
+
+            if(animFlecha[0] > objB) animFlecha[0] = objB;
+        }else if (animFlecha[0] > objB){
+            animFlecha[0] -= tf* velB;
+            if(animFlecha[0] < objB) animFlecha[0] = objB;
         }
-        
+
+        if(IsTextureValid(texturaFlechaBlanca)){
+            Rectangle scF = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
+            DrawTexturePro(texturaFlechaBlanca, scF, rectB, {0.0f, 0.0f}, 0.0f, WHITE);
+
+        }else{
+            DrawRectangleRec(rectB, WHITE);
+        }
+
         const char* textoDiario = "Diario";
         int anchoTexto = MeasureText(textoDiario, 30);
-        int textox = (int)(idleDiario.x + idleDiario.width - anchoTexto)* 0.05f;
-        int textoy = (int)(idleDiario.y + idleDiario.height - 30)* 0.05f;
-        DrawText(textoDiario, textox, textoy, 30, hoverDiario ? BLACK : RED);
+        int textox = (int)(rectB.x + (rectB.width - anchoTexto)* 0.05f);
+        int textoy = (int)(rectB.y + (rectB.height - 30)* 0.05f);
+        DrawText(textoDiario, textox, textoy, 30, hoverB ? BLACK : RED);
 
-        if(hoverDiario && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        if(hoverB && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             diarioAbierto=true;
             animentrada = 0.0f;
             seccionA = 0;
