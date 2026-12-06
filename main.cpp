@@ -110,53 +110,54 @@ Pantalla pantallaMenu() {
     return MENU;
 }
 
-void animacionDiario(Texture2D texturaDiario, float ancho, float alto, float& animentrada, float x);
+void animacionDiario(Texture2D texturaDiario, float& animentrada);
 
 void animacionDiario(
     Texture2D texturaDiario,
-    float ancho,
-    float alto, float& animentrada, float x
+    float& animentrada
 ){
 
-    float velEntrada = 3.0f;
+    float velEntrada = 1.5f;
+    float x = GetFrameTime();
     animentrada += x*velEntrada;
     if(animentrada > 1.0f){
         animentrada = 1.0f;
     }
-    float f = 1.0f - (1.0f-animentrada)*(1.0f-animentrada);
-    float tamy = alto*0.85f;
-    float posy = (alto-tamy)*0.5f;
 
-    if(IsTextureValid(texturaDiario)){
-        float Relaspecto = (float)texturaDiario.width/(float)texturaDiario.height;
-        float aux=tamy*Relaspecto;
-        float inicio = ancho + 40.0f;
-        float fin = ancho - aux - 40.0f;
-        float actual = inicio + (fin - inicio)* f;
+    float f = 1.0f - powf(1.0f-animentrada, 3.0f);
+    float anchoPantalla = (float)GetScreenWidth();
+    float altoPantalla = (float)GetScreenHeight();
+    float tamy = altoPantalla * 0.93f;
+    float Relaspecto = (float)texturaDiario.width/(float)texturaDiario.height; 
+    float tamx=tamy*Relaspecto;
+    float posy = (altoPantalla - tamy) * 0.5f;
+    float margen = 0.0f;
+    float inicio = anchoPantalla + tamx;
+    float fin = anchoPantalla - tamx - margen;
+    float posx = inicio + (fin - inicio) * f;
 
-        Rectangle srcDiario = {0.0f, 0.0f, (float)texturaDiario.width, (float)texturaDiario.height};
-        Rectangle dstDiario = {actual, posy, aux, tamy};
-        DrawTexturePro(texturaDiario, srcDiario,dstDiario, {0.0f, 0.0f}, 0.0f, WHITE);  
-    }
+    Rectangle srcDiario = {0.0f, 0.0f, (float)texturaDiario.width, (float)texturaDiario.height};
+    Rectangle dstDiario = {posx, posy, tamx, tamy};
+    DrawTexturePro(texturaDiario, srcDiario,dstDiario, {0.0f, 0.0f}, 0.0f, WHITE);  
 }
 
-void Diario(int ancho, int alto, float& animentrada){
+void Diario(float& animentrada){
 
-    float x = GetFrameTime();
-    animacionDiario(texturaDiario, (float)ancho, (float)alto, animentrada, x);
+    animacionDiario(texturaDiario, animentrada);
+    
 }
 
-void validarDiario(Rectangle idleDiario, bool hoverDiario, float ancho, float alto){
+void validarDiario(Rectangle idleDiario, bool hoverDiario){
     if(!diarioAbierto){
         DrawRectangleRec(idleDiario, WHITE);
-        DrawText("Diario", (int)idleDiario.x +16, (int)idleDiario.y + 11, 20, hoverDiario ? WHITE : DARKPURPLE);
+        DrawText("Diario", (int)idleDiario.x + 3, (int)idleDiario.y + 15, 35, hoverDiario ? WHITE : DARKPURPLE);
 
         if(hoverDiario && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             diarioAbierto=true;
             animentrada = 0.0f;
         }
     }else{
-        Diario(ancho, alto, animentrada);
+        Diario(animentrada);
     }
 }
 
@@ -697,9 +698,10 @@ void dibujarEscena() {
 void mapa() {
     ClearBackground(BLACK);
     manejarEnigma();
-    if (!mostrandoEnigma) {
+    if (!mostrandoEnigma && !diarioAbierto){
         moverJugador();
     }
+
     dibujarEscena();
     dibujarUIEnigma();
 }
@@ -754,7 +756,7 @@ int main() {
 
                 if (!pausado) {
                     mapa();
-                    validarDiario(idleDiario, hoverDiario, ancho, alto);
+                    validarDiario(idleDiario, hoverDiario);
 
                 } else {
                     dibujarEscena();
