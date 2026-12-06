@@ -116,6 +116,31 @@ Pantalla pantallaMenu() {
     return MENU;
 }
 
+Rectangle DistDiario(float& animentrada, float& fo){
+
+    float velEntrada = 2.0f;
+    float x = GetFrameTime();
+    animentrada += x*velEntrada;
+
+    if(animentrada > 1.0f){
+        animentrada = 1.0f;
+    }
+
+    float f = 1.0f -powf(1.0f - animentrada, 3.0f);
+    fo = f;
+    float anchoPantalla = (float)GetScreenWidth();
+    float altoPantalla = (float)GetScreenHeight();
+    float tamy = altoPantalla * 0.93f;
+    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
+    float tamx = tamy*Relaspecto;
+    float posy = (altoPantalla - tamy) * 0.5f;
+    float margen = 0.0f;
+    float inicio = anchoPantalla + tamx;
+    float fin = anchoPantalla - tamx - margen;
+    float posx = inicio + (fin-inicio)*f;
+    return {posx, posy, tamx, tamy};
+}
+
 void animacionDiario(Texture2D texturaDiario, float& animentrada);
 
 void animacionDiario(
@@ -123,28 +148,18 @@ void animacionDiario(
     float& animentrada
 ){
 
-    float velEntrada = 1.5f;
-    float x = GetFrameTime();
-    animentrada += x*velEntrada;
-    if(animentrada > 1.0f){
-        animentrada = 1.0f;
-    }
+    float dt = GetFrameTime();
+    float f = 0.0f;
+    Rectangle dstDiario = DistDiario(animentrada, f);
 
-    float f = 1.0f - powf(1.0f-animentrada, 3.0f);
     float anchoPantalla = (float)GetScreenWidth();
     float altoPantalla = (float)GetScreenHeight();
-    float tamy = altoPantalla * 0.93f;
-    float Relaspecto = (float)texturaDiario.width/(float)texturaDiario.height; 
-    float tamx=tamy*Relaspecto;
-    float posy = (altoPantalla - tamy) * 0.5f;
-    float margen = 0.0f;
-    float inicio = anchoPantalla + tamx;
-    float fin = anchoPantalla - tamx - margen;
-    float posx = inicio + (fin - inicio) * f;
-
-    Rectangle srcDiario = {0.0f, 0.0f, (float)texturaDiario.width, (float)texturaDiario.height};
-    Rectangle dstDiario = {posx, posy, tamx, tamy};
-    DrawTexturePro(texturaDiario, srcDiario,dstDiario, {0.0f, 0.0f}, 0.0f, WHITE);  
+    Vector2 mousepos = GetMousePosition();
+    const char* etiquetas[4] = {"Codex", "Personajes", "Inventario", "Notas"};
+    float altoFlecha = 50.0f;
+    float anchoFlecha = (texturaFlechaBlanca.height > 0) ? (altoFlecha * ((float)texturaFlechaBlanca.width/(float)texturaFlechaBlanca.height)):170.0f;
+    float separacion= 10.0f;
+    float baseY = dstDiario.y + 45.0f;
 }
 
 // Secciones
@@ -163,31 +178,6 @@ void Inventario(){
 
 void Notas(){
     //sepa la bola
-}
-
-Rectangle DistDiario(float& animentrada){
-
-    float velEntrada = 2.0f;
-    float x = GetFrameTime();
-    animentrada += x*velEntrada;
-
-    if(animentrada > 1.0f){
-        animentrada = 1.0f;
-    }
-
-    float f = 1.0f -powf(1.0f - animentrada, 3.0f);
-    
-    float anchoPantalla = (float)GetScreenWidth();
-    float altoPantalla = (float)GetScreenHeight();
-    float tamy = altoPantalla * 0.93f;
-    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
-    float tamx = tamy*Relaspecto;
-    float posy = (altoPantalla - tamy) * 0.5f;
-    float margen = 0.0f;
-    float inicio = anchoPantalla + tamx;
-    float fin = anchoPantalla - tamx - margen;
-    float posx = inicio + (fin-inicio)*f;
-    return {posx, posy, tamx, tamy};
 }
 
 void Diario(float& animentrada){
