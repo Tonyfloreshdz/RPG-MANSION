@@ -163,7 +163,32 @@ void Inventario(){
 
 void Notas(){
     //sepa la bola
-} 
+}
+
+Rectangle DistDiario(float& animentrada){
+
+    float velEntrada = 2.0f;
+    float x = GetFrameTime();
+    animentrada += x*velEntrada;
+
+    if(animentrada > 1.0f){
+        animentrada = 1.0f;
+    }
+
+    float f = 1.0f -powf(1.0f - animentrada, 3.0f);
+    
+    float anchoPantalla = (float)GetScreenWidth();
+    float altoPantalla = (float)GetScreenHeight();
+    float tamy = altoPantalla * 0.93f;
+    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
+    float tamx = tamy*Relaspecto;
+    float posy = (altoPantalla - tamy) * 0.5f;
+    float margen = 0.0f;
+    float inicio = anchoPantalla + tamx;
+    float fin = anchoPantalla - tamx - margen;
+    float posx = inicio + (fin-inicio)*f;
+    return {posx, posy, tamx, tamy};
+}
 
 void Diario(float& animentrada){
 
