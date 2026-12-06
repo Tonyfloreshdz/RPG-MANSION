@@ -111,6 +111,20 @@ Pantalla pantallaMenu() {
 }
 
 //Diario
+void validarDiario(Rectangle idleDiario, bool hoverDiario, float ancho, float alto){
+    if(!diarioAbierto){
+        DrawRectangleRec(idleDiario, WHITE);
+        DrawText("Diario", (int)idleDiario.x +16, (int)idleDiario.y + 11, 20, hoverDiario ? WHITE : DARKPURPLE);
+
+        if(hoverDiario && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            diarioAbierto=true;
+            animentrada = 0.0f;
+        }
+    }else{
+        Diario(ancho, alto, animentrada);
+    }
+}
+
 void animacionDiario(Texture2D texturaDiario, float ancho, float alto, float& animentrada, float x);
 
 void Diario(int ancho, int alto, float& animentrada){
@@ -734,18 +748,14 @@ int main() {
                 break;
 
             case JUEGO:
-                if(diarioAbierto){
-                    animentrada = 0.0f;
-                    Diario(ancho, alto, animentrada);
-                }
 
                 if (IsKeyPressed(KEY_ESCAPE)) {
                     pausado = !pausado;
                 }
+
                 if (!pausado) {
                     mapa();
-
-                    DrawRectangleRec(idleDiario, WHITE);
+                    validarDiario(idleDiario, hoverDiario, ancho, alto);
 
                 } else {
                     dibujarEscena();
