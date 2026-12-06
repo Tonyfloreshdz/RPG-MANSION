@@ -110,28 +110,7 @@ Pantalla pantallaMenu() {
     return MENU;
 }
 
-//Diario
-void validarDiario(Rectangle idleDiario, bool hoverDiario, float ancho, float alto){
-    if(!diarioAbierto){
-        DrawRectangleRec(idleDiario, WHITE);
-        DrawText("Diario", (int)idleDiario.x +16, (int)idleDiario.y + 11, 20, hoverDiario ? WHITE : DARKPURPLE);
-
-        if(hoverDiario && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-            diarioAbierto=true;
-            animentrada = 0.0f;
-        }
-    }else{
-        Diario(ancho, alto, animentrada);
-    }
-}
-
 void animacionDiario(Texture2D texturaDiario, float ancho, float alto, float& animentrada, float x);
-
-void Diario(int ancho, int alto, float& animentrada){
-
-    float x = GetFrameTime();
-    animacionDiario(texturaDiario, (float)ancho, (float)alto, animentrada, x);
-}
 
 void animacionDiario(
     Texture2D texturaDiario,
@@ -158,6 +137,26 @@ void animacionDiario(
         Rectangle srcDiario = {0.0f, 0.0f, (float)texturaDiario.width, (float)texturaDiario.height};
         Rectangle dstDiario = {actual, posy, aux, tamy};
         DrawTexturePro(texturaDiario, srcDiario,dstDiario, {0.0f, 0.0f}, 0.0f, WHITE);  
+    }
+}
+
+void Diario(int ancho, int alto, float& animentrada){
+
+    float x = GetFrameTime();
+    animacionDiario(texturaDiario, (float)ancho, (float)alto, animentrada, x);
+}
+
+void validarDiario(Rectangle idleDiario, bool hoverDiario, float ancho, float alto){
+    if(!diarioAbierto){
+        DrawRectangleRec(idleDiario, WHITE);
+        DrawText("Diario", (int)idleDiario.x +16, (int)idleDiario.y + 11, 20, hoverDiario ? WHITE : DARKPURPLE);
+
+        if(hoverDiario && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            diarioAbierto=true;
+            animentrada = 0.0f;
+        }
+    }else{
+        Diario(ancho, alto, animentrada);
     }
 }
 
