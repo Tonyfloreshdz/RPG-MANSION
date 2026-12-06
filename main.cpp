@@ -209,6 +209,39 @@ void animacionDiario(
         }
     }
 
+    //Flecha Roja
+
+    float altoRoja = 60.0f;
+    float anchoRoja = (texturaFlechaRoja.height > 0) ? (altoRoja * ((float)texturaFlechaRoja.width/(float)texturaFlechaRoja.height)):170.0f;
+    //float separacion= 10.0f;
+    //float baseY = dstDiario.y + 45.0f;
+    float inicioRoja = dstDiario.x - (anchoRoja * 0.5f);
+    float finRoja = dstDiario.x - anchoRoja - 20.0f;
+    float DestR = inicioRoja + (finRoja - inicioRoja) * 0.05f;
+    float mFueraR = anchoPantalla + anchoRoja + 40.0f;
+        
+    Rectangle rectRoja = {mFueraR + (DestR - mFueraR) * f, baseY + 4 * (altoFlecha + separacion) + 25.0f, anchoRoja, altoRoja};
+    bool hoverRoja = CheckCollisionPointRec(mousepos,rectRoja);
+
+    if(IsTextureValid(texturaFlechaRoja)){
+        Rectangle FR = {0.0f, 0.0f, (float)texturaFlechaRoja.width, (float)texturaFlechaRoja.height};
+        DrawTexturePro(texturaFlechaRoja, FR, rectRoja, {0.0f, 0.0f}, 0.0f, hoverRoja ? BLACK : WHITE);   
+    }else{
+        DrawRectangleRec(rectRoja, RED);
+    }
+
+    const char* textoRoja = "Cerrar";
+    int postextoR = MeasureText(textoRoja, 30);
+    int textoRx = (int)(rectRoja.x + (rectRoja.width - postextoR) * 0.05f);
+    int textoRy = (int)(rectRoja.y + (rectRoja.height - 20) * 0.05f);
+    DrawText(textoRoja, textoRx, textoRy, 30, BLACK);
+
+    if(hoverRoja && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        diarioAbierto = false;
+        animentrada = 0.0f;
+    }
+
+
     switch(seccionA){
         case 0:
             Codex();
