@@ -31,6 +31,8 @@ Texture2D texturad;
 Texture2D texturaPiso;
 Texture2D texturaPuerta;
 Texture2D texturaDiario;
+Texture2D texturaFlechaBlanca;
+Texture2D texturaFlechaRoja;
 
 // Abajo
 Texture2D DOWN1, DOWN2, DOWN3, DOWN4, DOWN5, DOWN6;
@@ -38,6 +40,10 @@ Texture2D DOWN1, DOWN2, DOWN3, DOWN4, DOWN5, DOWN6;
 Texture2D LF1, LF2, LF3, LF4, LF5, LF6;
 // Arriba
 Texture2D UP1, UP2, UP3, UP4, UP5, UP6;
+
+// Flechas
+int seccionA = 0;
+float animFlecha[4] = {1.0f, 0.0f, 0.0f, 0.0f};
 
 // OPCIONES
 enum Pantalla {
@@ -141,6 +147,24 @@ void animacionDiario(
     DrawTexturePro(texturaDiario, srcDiario,dstDiario, {0.0f, 0.0f}, 0.0f, WHITE);  
 }
 
+// Secciones
+
+void Codex(){
+    //sepa la bola
+} 
+
+void Personajes(){
+    //sepa la bola
+} 
+
+void Inventario(){
+    //sepa la bola
+} 
+
+void Notas(){
+    //sepa la bola
+} 
+
 void Diario(float& animentrada){
 
     animacionDiario(texturaDiario, animentrada);
@@ -150,7 +174,7 @@ void Diario(float& animentrada){
 void validarDiario(Rectangle idleDiario, bool hoverDiario){
     if(!diarioAbierto){
         DrawRectangleRec(idleDiario, WHITE);
-        DrawText("Diario", (int)idleDiario.x + 3, (int)idleDiario.y + 15, 35, hoverDiario ? WHITE : DARKPURPLE);
+        DrawText("Diario", (int)idleDiario.x, (int)idleDiario.y + 3, 35, hoverDiario ? WHITE : DARKPURPLE);
 
         if(hoverDiario && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             diarioAbierto=true;
@@ -168,6 +192,8 @@ void CargarTexturas() {
     texturaPiso = LoadTexture("assets/images/Game/Piso.png");
     texturaPuerta = LoadTexture("assets/images/Game/Puerta.png");
     texturaDiario = LoadTexture("assets/images/Game/Diario.png");
+    texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png";)
+    texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
 
     texturaz = LoadTexture("assets/images/Game/Izq.png");
     texturad = LoadTexture("assets/images/Game/Der.png");
