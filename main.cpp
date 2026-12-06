@@ -7,7 +7,7 @@
 
 #include <cstdlib>
 #define PL_MPEG_IMPLEMENTATION
-#include "pl_mpeg.h"
+#include "libs/pl_mpeg/pl_mpeg.h"
 
 using namespace std;
 
@@ -407,21 +407,22 @@ void moverJugador() {
 
         //Si hay control conectado
          if(IsGamepadAvailable(0)){
-        float palancaX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
-        float palancaY = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y);
+            float palancaX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
+            float palancaY = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y);
 
-        // 0.5 = debe empujar la palanca la mitad para que cuente
-        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_UP) || palancaY < -0.5f){
-            MovArriba = true;
-        }
-        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN) || palancaY > 0.5f){
-            MovAbajo = true;
-        }
-        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT) || palancaX < -0.5f){
-            MovIzquierda = true;
-        }
-        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT) || palancaX > 0.5f){
-            MovDerecha = true;
+            // 0.5 = debe empujar la palanca la mitad para que cuente
+            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_UP) || palancaY < -0.5f){
+                MovArriba = true;
+            }
+            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN) || palancaY > 0.5f){
+                MovAbajo = true;
+            }
+            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT) || palancaX < -0.5f){
+                MovIzquierda = true;
+            }
+            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT) || palancaX > 0.5f){
+                MovDerecha = true;
+            }
         }
            
            
@@ -445,7 +446,7 @@ void moverJugador() {
 
 
         if(MovAnimacion == true){
-            if(esTransitable(mapaDondeEstoy, posicionNueva, puertaAbierta) == true){
+            if(esTransitable(mapaDondeEstoy, posicionNueva, mapaDondeEstoy.puertaAbierta)){
                 jugadorPos = posicionNueva;     // celda a la que va
                 jugadorMoviendose = true;       // empieza a caminar hacia ella
             }
@@ -475,79 +476,6 @@ void moverJugador() {
                 frameJugador = 0;
             }
         }
-    }
-}
-
-// ---------------------
-// FUNCIONES NUEVAS DE ENIGMAS
-// ---------------------
-bool jugadorCercaDeEnigma() {
-    Enigma& e = listaMapas[mapaActual].enigma;
-    if (!e.existe || e.resuelto) return false;
-    int dx = abs(jugadorPos.x - e.pos.x);
-    int dy = abs(jugadorPos.y - e.pos.y);
-    return (dx + dy) <= 1; // Encima o a 1 casilla de distancia
-}
-
-void manejarEnigma() {
-    Enigma& e = listaMapas[mapaActual].enigma;
-
-    if (!mostrandoEnigma && jugadorCercaDeEnigma() && IsKeyPressed(KEY_E)) {
-        mostrandoEnigma = true;
-        mensajeFeedback = "";
-    }
-
-    if (mostrandoEnigma) {
-        int eleccion = -1;
-        if (IsKeyPressed(KEY_ONE) || IsKeyPressed(KEY_KP_1)) eleccion = 0;
-        if (IsKeyPressed(KEY_TWO) || IsKeyPressed(KEY_KP_2)) eleccion = 1;
-        if (IsKeyPressed(KEY_THREE) || IsKeyPressed(KEY_KP_3)) eleccion = 2;
-        if (IsKeyPressed(KEY_Q)) mostrandoEnigma = false;
-
-        if (eleccion != -1) {
-            if (eleccion == e.respuestaCorrecta) {
-                e.resuelto = true;
-                listaMapas[mapaActual].puertaAbierta = true; // ¡Abre la puerta!
-                mostrandoEnigma = false;
-                mensajeFeedback = "¡Enigma resuelto! La puerta se ha abierto.";
-                tiempoFeedback = 3.0f;
-            } else {
-                mensajeFeedback = "Respuesta incorrecta. Intenta de nuevo.";
-                tiempoFeedback = 2.0f;
-            }
-        }
-    }
-}
-
-void dibujarUIEnigma() {
-    if (!mostrandoEnigma && jugadorCercaDeEnigma()) {
-        DrawRectangle(GetScreenWidth() / 2 - 180, GetScreenHeight() - 100, 360, 40, Fade(BLACK, 0.8f));
-        DrawText("Presiona [E] para examinar el enigma", GetScreenWidth() / 2 - 165, GetScreenHeight() - 90, 18, YELLOW);
-    }
-
-    if (tiempoFeedback > 0.0f) {
-        tiempoFeedback -= GetFrameTime();
-        Color colorTexto = listaMapas[mapaActual].enigma.resuelto ? GREEN : RED;
-        DrawRectangle(GetScreenWidth() / 2 - 220, 40, 440, 45, Fade(BLACK, 0.85f));
-        DrawText(mensajeFeedback.c_str(), GetScreenWidth() / 2 - 200, 52, 20, colorTexto);
-    }
-
-    if (mostrandoEnigma) {
-        Enigma& e = listaMapas[mapaActual].enigma;
-        int anchoCaja = 760, altoCaja = 300;
-        int x = (GetScreenWidth() - anchoCaja) / 2;
-        int y = (GetScreenHeight() - altoCaja) / 2;
-
-        DrawRectangle(x, y, anchoCaja, altoCaja, Fade(DARKBLUE, 0.95f));
-        DrawRectangleLinesEx({(float)x, (float)y, (float)anchoCaja, (float)altoCaja}, 3, GOLD);
-
-        DrawText("ENIGMA DE LA SALA", x + 20, y + 20, 24, GOLD);
-        DrawText(e.pregunta.c_str(), x + 20, y + 65, 20, WHITE);
-
-        for (int i = 0; i < 3; i++) {
-            DrawText(e.opciones[i].c_str(), x + 40, y + 125 + (i * 35), 22, LIGHTGRAY);
-        }
-        DrawText("Presiona [1], [2] o [3] para responder  |  [Q] para salir", x + 20, y + 255, 16, GRAY);
     }
 }
 
@@ -671,12 +599,8 @@ void dibujarEscena() {
 
 void mapa() {
     ClearBackground(BLACK);
-    manejarEnigma();
-    if (!mostrandoEnigma) {
-        moverJugador();
-    }
+    moverJugador();
     dibujarEscena();
-    dibujarUIEnigma();
 }
 
 
