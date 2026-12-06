@@ -1,0 +1,25 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Ejecutar Raylib",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/juego",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb",
+            "preLaunchTask": "Compilar Raylib",
+
+            "windows": {
+                "program": "${workspaceFolder}/juego.exe",
+                "externalConsole": true,
+                "miDebuggerPath": "C:/raylib/w64devkit/bin/gdb.exe"
+            }
+        }
+    ]
+}
