@@ -4,6 +4,9 @@
 #include <string>
 #include <cmath>
 
+#define PL_MPEG_IMPLEMENTATION
+#include "libs/pl_mpeg/pl_mpeg.h"
+
 using namespace std;
 
 const int tamanoCelda = 80; // 80x80 pix
@@ -205,7 +208,7 @@ Pos jugadorPos = {1, 1};
 Vector2 jugadorPixeles = {50, 50};
 bool jugadorMoviendose = false;
 
-// NUEVO: Variables de interfaz para el enigma
+//Variables de interfaz para el enigma
 bool mostrandoEnigma = false;
 string mensajeFeedback = "";
 float tiempoFeedback = 0.0f;
@@ -394,27 +397,53 @@ void moverJugador() {
 
     if (jugadorMoviendose == false) {
         Pos posicionNueva = jugadorPos;
-        bool seMovioConTeclado = false;
+        bool MovAnimacion = false;
 
-        if (IsKeyDown(KEY_W)) {
-            posicionNueva.y -= 1;
-            direccionJugador = ARRIBA;
-            seMovioConTeclado = true;
-        } else if (IsKeyDown(KEY_S)) {
-            posicionNueva.y += 1;
-            direccionJugador = ABAJO;
-            seMovioConTeclado = true;
-        } else if (IsKeyDown(KEY_A)) {
-            posicionNueva.x -= 1;
-            direccionJugador = IZQUIERDA;
-            seMovioConTeclado = true;
-        } else if (IsKeyDown(KEY_D)) {
-            posicionNueva.x += 1;
-            direccionJugador = DERECHA;
-            seMovioConTeclado = true;
+        bool MovArriba = IsKeyDown(KEY_W);
+        bool MovAbajo = IsKeyDown(KEY_S);
+        bool MovIzquierda = IsKeyDown(KEY_A);
+        bool MovDerecha = IsKeyDown(KEY_D);
+
+        //Si hay control conectado
+         if(IsGamepadAvailable(0)){
+            float palancaX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
+            float palancaY = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y);
+
+            // 0.5 = debe empujar la palanca la mitad para que cuente
+            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_UP) || palancaY < -0.5f){
+                MovArriba = true;
+            }
+            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN) || palancaY > 0.5f){
+                MovAbajo = true;
+            }
+            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT) || palancaX < -0.5f){
+                MovIzquierda = true;
+            }
+            if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT) || palancaX > 0.5f){
+                MovDerecha = true;
+            }
         }
 
-        if (seMovioConTeclado) {
+        if(MovArriba){
+            posicionNueva.y = posicionNueva.y - 1;
+            direccionJugador = ARRIBA;
+            MovAnimacion = true;
+        }else if(MovAbajo){
+            posicionNueva.y = posicionNueva.y + 1;
+            direccionJugador = ABAJO;
+            MovAnimacion = true;
+        }else if(MovIzquierda){
+            posicionNueva.x = posicionNueva.x - 1;
+            direccionJugador = IZQUIERDA;
+            MovAnimacion = true;
+        }else if(MovDerecha){
+            posicionNueva.x = posicionNueva.x + 1;
+            direccionJugador = DERECHA;
+            MovAnimacion = true;
+        }
+
+
+        if (MovAnimacion == true){
             // CONEXION: Ahora consulta si la puerta de ESTE mapa está abierta
             if (esTransitable(mapaDondeEstoy, posicionNueva, mapaDondeEstoy.puertaAbierta)) {
                 jugadorPos = posicionNueva;
