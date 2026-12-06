@@ -116,6 +116,23 @@ Pantalla pantallaMenu() {
     return MENU;
 }
 
+// Secciones
+void Codex(){
+    //sepa la bola
+} 
+
+void Personajes(){
+    //sepa la bola
+} 
+
+void Inventario(){
+    //sepa la bola
+} 
+
+void Notas(){
+    //sepa la bola
+}
+
 Rectangle DistDiario(float& animentrada, float& fo){
 
     float velEntrada = 2.0f;
@@ -160,24 +177,39 @@ void animacionDiario(
     float anchoFlecha = (texturaFlechaBlanca.height > 0) ? (altoFlecha * ((float)texturaFlechaBlanca.width/(float)texturaFlechaBlanca.height)):170.0f;
     float separacion= 10.0f;
     float baseY = dstDiario.y + 45.0f;
-}
 
-// Secciones
+    for(int i = 0; i<4; i++){
+        float inicio = dstDiario.x - (anchoFlecha * 0.5f); //mitad oculta
+        float fin = dstDiario.x - anchoFlecha - 20.0f;
+        float sua = 1.0f - powf(1.0f - animFlecha[i], 3.0f); //suavizado
+        float Dest = inicio + (fin - inicio) * sua;
+        float mFuera = anchoPantalla + anchoFlecha + 40.0f;
+        float posx = mFuera + (Dest - mFuera) * f;
+        float posy = baseY + i * (altoFlecha + separacion);
+        
+        Rectangle rectFlecha = {posx, posy, anchoFlecha, altoFlecha};
+        bool hoverFlecha = CheckCollisionPointRec(mousepos,rectFlecha);
 
-void Codex(){
-    //sepa la bola
-} 
+    }
 
-void Personajes(){
-    //sepa la bola
-} 
+    switch(seccionA){
+        case 0:
+            Codex();
+            break;
+        
+        case 1:
+            Personajes();
+            break;
 
-void Inventario(){
-    //sepa la bola
-} 
+        case 2:
+            Inventario();
+            break;
 
-void Notas(){
-    //sepa la bola
+        case 3:
+            Notas();
+            break;
+
+    }
 }
 
 void Diario(float& animentrada){
