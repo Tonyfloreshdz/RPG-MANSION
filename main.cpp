@@ -178,6 +178,8 @@ void animacionDiario(
     float separacion= 10.0f;
     float baseY = dstDiario.y + 45.0f;
 
+    //flechaBlanca
+
     for(int i = 0; i<4; i++){
         float inicio = dstDiario.x - (anchoFlecha * 0.5f); //mitad oculta
         float fin = dstDiario.x - anchoFlecha - 20.0f;
@@ -190,6 +192,21 @@ void animacionDiario(
         Rectangle rectFlecha = {posx, posy, anchoFlecha, altoFlecha};
         bool hoverFlecha = CheckCollisionPointRec(mousepos,rectFlecha);
 
+        if(IsTextureValid(texturaFlechaBlanca)){
+            Rectangle FB = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
+            DrawTexturePro(texturaFlechaBlanca, FB, rectFlecha, {0.0f, 0.0f}, 0.0f, hoverFlecha ? BLACK : RED);   
+        }else{
+            DrawRectangleRec(rectFlecha, (i == seccionA) ? BLACK : RED);
+        }
+
+        int postexto = MeasureText(etiquetas[i], 30);
+        int textox = (int)(rectFlecha.x + (rectFlecha.width - postexto) * 0.05f);
+        int textoy = (int)(rectFlecha.y + (rectFlecha.height - 20) * 0.05f);
+        DrawText(etiquetas[i], textox, textoy, 20, BLACK);
+
+        if(hoverFlecha && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            seccionA = i;
+        }
     }
 
     switch(seccionA){
