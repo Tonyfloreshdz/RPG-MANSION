@@ -10,8 +10,6 @@
 
 using namespace std;
 
-
-
 const int tamanoCelda = 80; //50x50pix
 //camara
 Camera2D camara = { 0 };
@@ -387,28 +385,54 @@ void moverJugador() {
     //si no camina, verificar si hay tecla sostenida
     if(jugadorMoviendose == false){
         Pos posicionNueva = jugadorPos;
-        bool seMovioConTeclado = false;
+        bool MovAnimacion = false;
 
-        if(IsKeyDown(KEY_W)){
+        bool MovArriba = IsKeyDown(KEY_W);
+        bool MovAbajo = IsKeyDown(KEY_S);
+        bool MovIzquierda = IsKeyDown(KEY_A);
+        bool MovDerecha = IsKeyDown(KEY_D);
+
+        //Si hay control conectado
+         if(IsGamepadAvailable(0)){
+        float palancaX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
+        float palancaY = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y);
+
+        // 0.5 = debe empujar la palanca la mitad para que cuente
+        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_UP) || palancaY < -0.5f){
+            MovArriba = true;
+        }
+        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN) || palancaY > 0.5f){
+            MovAbajo = true;
+        }
+        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT) || palancaX < -0.5f){
+            MovIzquierda = true;
+        }
+        if(IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT) || palancaX > 0.5f){
+            MovDerecha = true;
+        }
+    }
+
+        if(MovArriba){
             posicionNueva.y = posicionNueva.y - 1;
             direccionJugador = ARRIBA;
-            seMovioConTeclado = true;
-
-        }else if(IsKeyDown(KEY_S)){
+            MovAnimacion = true;
+        }else if(MovAbajo){
             posicionNueva.y = posicionNueva.y + 1;
             direccionJugador = ABAJO;
-            seMovioConTeclado = true;
-        }else if(IsKeyDown(KEY_A)){
+            MovAnimacion = true;
+        }else if(MovIzquierda){
             posicionNueva.x = posicionNueva.x - 1;
             direccionJugador = IZQUIERDA;
-            seMovioConTeclado = true;
-        }else if(IsKeyDown(KEY_D)){
+            MovAnimacion = true;
+        }else if(MovDerecha){
             posicionNueva.x = posicionNueva.x + 1;
             direccionJugador = DERECHA;
-            seMovioConTeclado = true;
+            MovAnimacion = true;
         }
 
-        if(seMovioConTeclado == true){
+
+
+        if(MovAnimacion == true){
             if(esTransitable(mapaDondeEstoy, posicionNueva, puertaAbierta) == true){
                 jugadorPos = posicionNueva;     // celda a la que va
                 jugadorMoviendose = true;       // empieza a caminar hacia ella
@@ -567,6 +591,17 @@ void mapa() {
 
     moverJugador();
     dibujarEscena();
+    // DEPURACION (borrar despues)
+    for(int i = 0; i < 4; i++){
+        if(IsGamepadAvailable(i)){
+            DrawText(TextFormat("Control %d: %s", i, GetGamepadName(i)), 10, 10 + 20 * i, 20, RED);
+        }else{
+            DrawText(TextFormat("Control %d: no detectado", i), 10, 10 + 20 * i, 20, RED);
+        }
+    }
+    float ejeX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
+    float ejeY = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y);
+    DrawText(TextFormat("Palanca X: %.2f  Y: %.2f", ejeX, ejeY), 10, 110, 20, RED);
 }
 
 
@@ -651,7 +686,7 @@ int main(){
                 break;
 
             case JUEGO:
-                if(IsKeyPressed(KEY_ESCAPE)){
+                if(IsKeyPressed(KEY_ESCAPE) || IsGamepadButtonPressed(0, GAMEPAD_BUTTON_MIDDLE_LEFT)){
                     pausado = !pausado;
                 }
                 if(!pausado){
