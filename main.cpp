@@ -16,6 +16,8 @@ int progreso = 0;
 
 // Pausa
 bool pausado = false;
+bool diarioAbierto = false;
+float animentrada = 0.0f;
 
 // Player
 int frameJugador = 0; // caminata
@@ -28,6 +30,7 @@ Texture2D texturaz;
 Texture2D texturad;
 Texture2D texturaPiso;
 Texture2D texturaPuerta;
+Texture2D texturaDiario;
 
 // Abajo
 Texture2D DOWN1, DOWN2, DOWN3, DOWN4, DOWN5, DOWN6;
@@ -108,8 +111,10 @@ Pantalla pantallaMenu() {
 }
 
 //inventario
-void Inventario(int ancho, int alto){
-    static float animentrada = 0.0f;
+void animacionDiario(Texture2D texturaDiario, float ancho, float alto, float& animentrada, float x);
+
+void Inventario(int ancho, int alto, float& animentrada){
+
     float x = GetFrameTime();
     animacionDiario(texturaDiario, (float)ancho, (float)alto, animentrada, x);
 }
@@ -692,7 +697,7 @@ int main() {
 
     InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
     CargarTexturas();
-    Inventario(ancho, alto);
+    Inventario(ancho, alto, animentrada);
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
