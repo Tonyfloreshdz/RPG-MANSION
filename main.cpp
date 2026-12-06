@@ -110,10 +110,10 @@ Pantalla pantallaMenu() {
     return MENU;
 }
 
-//inventario
+//Diario
 void animacionDiario(Texture2D texturaDiario, float ancho, float alto, float& animentrada, float x);
 
-void Inventario(int ancho, int alto, float& animentrada){
+void Diario(int ancho, int alto, float& animentrada){
 
     float x = GetFrameTime();
     animacionDiario(texturaDiario, (float)ancho, (float)alto, animentrada, x);
@@ -697,11 +697,11 @@ int main() {
 
     InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
     CargarTexturas();
-    Inventario(ancho, alto, animentrada);
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
     Pantalla PantallaActual = JUEGO;
+    Rectangle idleDiario = {20.0f, 20.0f, 250.0f, 42.0f};
 
     MapasJuego();
     jugadorPixeles = celdaAPixeles(jugadorPos);
@@ -710,6 +710,9 @@ int main() {
     camara.rotation = 0.0f;
 
     while (!WindowShouldClose()) {
+        Vector2 mousePos = GetMousePosition();
+        bool hoverDiario = CheckCollisionPointRec(mousePos, idleDiario);
+
         if (IsKeyPressed(KEY_F11)) {
             ToggleFullscreen();
         }
@@ -731,11 +734,19 @@ int main() {
                 break;
 
             case JUEGO:
+                if(diarioAbierto){
+                    animentrada = 0.0f;
+                    Diario(ancho, alto, animentrada);
+                }
+
                 if (IsKeyPressed(KEY_ESCAPE)) {
                     pausado = !pausado;
                 }
                 if (!pausado) {
                     mapa();
+
+                    DrawRectangleRec(idleDiario, WHITE);
+
                 } else {
                     dibujarEscena();
                     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.5f));
