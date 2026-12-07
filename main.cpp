@@ -68,12 +68,14 @@ enum Direccion {
     DERECHA
 };
 
-// Movimiento
+// Movimiento y vida
 struct JUGADOR {
     int x;
     int y;
+    int vida;
+    int vidaMax;
 };
-JUGADOR jugador = {1, 1};
+JUGADOR jugador = {1, 1, 3, 3};
 Direccion direccionJugador = NINGUNA;
 
 // PANTALLA DE CARGA
@@ -179,6 +181,7 @@ void LiberarSonidos() {
 //-----------------------
 const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
+float invulnerable = 0.0f; // tiempo de invulnerabilidad
 
 struct Tamano {
     int filas;
@@ -195,7 +198,7 @@ struct Puerta {
     Pos llegada;        // donde aparece
 };
 
-// NUEVO: Estructura para los enigmas de cada sala
+// Estructura para los enigmas de cada sala
 struct Enigma {
     bool existe = false;
     bool resuelto = false;
@@ -205,16 +208,16 @@ struct Enigma {
     int respuestaCorrecta; // 0, 1 o 2
 };
 
-// ACTUALIZADO: Cada mapa ahora controla su propia puerta y su enigma
+// Cada mapa controla su propia puerta, su enigma y su control de daño
 struct Mapa {
     string nombre;
     vector<vector<int>> celdas; // 0=libre, 1=pared, 2=puerta, 6=enigma
     vector<vector<int>> capa2;
-    //vector<Puerta> puertas;
     bool puertaAbierta = true;
     Enigma enigma;
+    int danoEnSala = 0;      // veces que el jugador se lastimo en esta visita
+    bool visitada = false;   // ya entro alguna vez a esta sala
 };
-
 
 vector<vector<Puerta>> grafo;
 void puerta(int origen, Pos celda, int destino, Pos llegada){
@@ -224,8 +227,6 @@ void puerta(int origen, Pos celda, int destino, Pos llegada){
     p.llegada = llegada;
     grafo[origen].push_back(p);
 }
-
-
 
 bool mismaPosicion(Pos a, Pos b) {
     return (a.x == b.x && a.y == b.y);
@@ -250,13 +251,13 @@ Vector2 celdaAPixeles(Pos celda) {
 //---------------------
 vector<Mapa> listaMapas;
 int mapaActual = 0;
-float salaAnterior = -1;
+int salaAnterior = -1;
 float tiempoNombre = 0.0f;
 Pos jugadorPos = {1, 1};
 Vector2 jugadorPixeles = {50, 50};
 bool jugadorMoviendose = false;
 
-//Variables de interfaz para el enigma
+// Variables de interfaz para el enigma
 bool mostrandoEnigma = false;
 string mensajeFeedback = "";
 float tiempoFeedback = 0.0f;
@@ -288,8 +289,10 @@ bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocid
 
 // Mapas
 void MapasJuego() {
+    listaMapas.clear();   // reinicia para el game over
+    grafo.clear();        // reinicia las puertas para el game over
     listaMapas.resize(8);
-    grafo.resize(8);//nodo por sala
+    grafo.resize(8);      // nodo por sala
 
     listaMapas[0].nombre = "Entrada Principal";
     listaMapas[1].nombre = "Pasillo Largo";
@@ -300,13 +303,13 @@ void MapasJuego() {
     listaMapas[6].nombre = "Habitacion de";
     listaMapas[7].nombre = "El Laberinto";
 
-    // MAPA 0: 10 filas x 10 columnas
+    // MAPA 0
     listaMapas[0].celdas = {
         { 5, 1, 1, 3, 1, 3, 1, 1, 4},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
-        { 5, 0, 0, 6, 0, 0, 0, 0, 4}, // <-- El '6' en (4, 3) es el pedestal del enigma
-        { 2, 0, 0, 0, 0, 0, 0, 0, 2}, // puerta en columna 9, fila 4
+        { 5, 0, 0, 6, 0, 0, 0, 0, 4}, // <-- El '6' en (3, 3) es el pedestal del enigma
+        { 2, 0, 0, 0, 0, 0, 0, 0, 2},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
@@ -322,7 +325,7 @@ void MapasJuego() {
         0 // Respuesta correcta: 0 ("1) Un reloj")
     };
 
-    // MAPA 1: 5 filas x 20 columnas
+    // MAPA 1
     listaMapas[1].celdas = {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
         {5,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,4},
@@ -341,7 +344,7 @@ void MapasJuego() {
         1 // Respuesta correcta: 1 ("2) Un agujero")
     };
 
-    // MAPA 2: 40 filas x 40 columnas
+    // MAPA 2
     listaMapas[2].celdas = {
         {5,1,1,1,1,1,1,1,1,1,4},
         {5,0,0,0,0,0,0,0,0,0,4},
@@ -433,8 +436,6 @@ void MapasJuego() {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
 
-
-    // Conexiones de puertas entre mapas
     // Conexiones de puertas entre mapas (GRAFO)
     //der
     puerta(0, {8, 4},  1, {1, 2});    // sala 0 -> sala 1
@@ -457,8 +458,8 @@ void MapasJuego() {
     puerta(6, {3, 4}, 3, {4, 1});
     //laberinto
     puerta(3, {0, 3},   7, {38, 19});   // sala 3 (puerta izquierda) -> entras al laberinto
-    puerta(7, {39, 19}, 3, {1, 3});     // laberinto -> vuelves a la sala 3, junto a su puerta izquierda  
-} 
+    puerta(7, {39, 19}, 3, {1, 3});     // laberinto -> vuelves a la sala 3, junto a su puerta izquierda
+}
 
 // Dice si se puede pisar una celda
 bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
@@ -481,9 +482,35 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
     return true;
 }
 
+// ---------------------
+// VIDA (van antes de revisarPuerta porque esta usa Curar)
+// ---------------------
+void QuitarVida(int cantidad){
+    if(invulnerable > 0.0f) return; // esta protegido
+    jugador.vida -= cantidad;
+    invulnerable = 1.5f;            // segundos de invulnerabilidad
+
+    if(jugador.vida < 0) jugador.vida = 0;
+    listaMapas[mapaActual].danoEnSala++;
+}
+
+void Curar(int cantidad){
+    jugador.vida += cantidad;
+    if(jugador.vida > jugador.vidaMax) jugador.vida = jugador.vidaMax;
+}
+
 void revisarPuerta() {
     for (const Puerta& p : grafo[mapaActual]) {
         if (mismaPosicion(jugadorPos, p.pos)) {
+            // Curacion: sales sin dano y la sala a la que vas es nueva
+            Mapa& salaQueDejo = listaMapas[mapaActual];
+            Mapa& salaDestino = listaMapas[p.mapaDestino];
+            if (salaQueDejo.danoEnSala == 0 && !salaDestino.visitada) {
+                Curar(1);
+            }
+            salaDestino.visitada = true;
+            salaDestino.danoEnSala = 0; // cada visita empieza en dano 0
+
             PlaySound(sonidoPuerta);
             mapaActual = p.mapaDestino;
             jugadorPos = p.llegada;
@@ -568,7 +595,7 @@ void moverJugador() {
 }
 
 // ---------------------
-// FUNCIONES NUEVAS DE ENIGMAS
+// FUNCIONES DE ENIGMAS
 // ---------------------
 bool jugadorCercaDeEnigma() {
     Enigma& e = listaMapas[mapaActual].enigma;
@@ -601,8 +628,10 @@ void manejarEnigma() {
                 mensajeFeedback = "¡Enigma resuelto! La puerta se ha abierto.";
                 tiempoFeedback = 3.0f;
             } else {
-                mensajeFeedback = "Respuesta incorrecta. Intenta de nuevo.";
+                mensajeFeedback = "Respuesta incorrecta. Pierdes 1 vida.";
                 tiempoFeedback = 2.0f;
+                invulnerable = 0.0f;   // para que cada error cuente
+                QuitarVida(1);
             }
         }
     }
@@ -640,15 +669,15 @@ void dibujarUIEnigma() {
     }
 }
 
-void dibujarMapa(const vector<vector<int>>& matriz) {      // CAMBIO 1: recibe la matriz
-    if (matriz.empty()) return;                             // CAMBIO 2: si la capa no existe, no hace nada
+void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (capa)
+    if (matriz.empty()) return;                             // si la capa no existe, no hace nada
 
     Mapa& mapaDondeEstoy = listaMapas[mapaActual];
 
-    for (int fila = 0; fila < (int)matriz.size(); fila++) {                  // CAMBIO 3
+    for (int fila = 0; fila < (int)matriz.size(); fila++) {
         for (int columna = 0; columna < (int)matriz[fila].size(); columna++) {
-            int valorCelda = matriz[fila][columna];                          // CAMBIO 3
-            if (valorCelda == -1) continue;                          // CAMBIO 4: -1 = nada
+            int valorCelda = matriz[fila][columna];
+            if (valorCelda == -1) continue;                 // -1 = nada
 
             Texture2D textura = texturaPiso;
             if (valorCelda == 1) {
@@ -689,7 +718,7 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // CAMBIO 1: recibe l
 
             DrawTexturePro(textura, origen, destino, {0, 0}, 0.0f, tinte);
 
-            // CONEXION: Dibujar el pedestal del enigma si la celda es 6
+            // Dibujar el pedestal del enigma si la celda es 6
             if (valorCelda == 6) {
                 Color colorPedestal = mapaDondeEstoy.enigma.resuelto ? DARKGREEN : GOLD;
                 DrawRectangle(columna * tamanoCelda + 20, fila * tamanoCelda + 20, 40, 40, colorPedestal);
@@ -699,15 +728,14 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // CAMBIO 1: recibe l
     }
 }
 
-
 void Capasjuego(){
     listaMapas[0].capa2 = {
         {-1,-1,-1,-1, 9,-1,-1,-1,-1},
         {-1,-1,-1,-1,-1,-1,-1,-1,-1},
-        {-1,-1,10,-1,-1,-1,10,-1,-1},  
+        {-1,-1,10,-1,-1,-1,10,-1,-1},
         {-1,-1,-1,-1,-1,-1,-1,-1,-1},
         {-1,-1,-1,-1,-1,-1,-1,-1,-1},
-        {-1,-1,-1,-1,-1,-1,-1,-1,-1}, 
+        {-1,-1,-1,-1,-1,-1,-1,-1,-1},
         {-1,-1,10,-1,-1,-1,10,-1,-1},
         {-1,-1,-1,-1,-1,-1,-1,-1,-1},
         {-1,-1,-1,-1, 7,-1,-1,-1,-1},
@@ -720,6 +748,31 @@ void Capasjuego(){
         {-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1},
         {-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1}
     };
+}
+
+// Reinicia toda la partida (va despues de MapasJuego y Capasjuego)
+void GameOver(){
+    jugador.vida = jugador.vidaMax;
+    invulnerable = 0.0f;
+
+    MapasJuego();           // recrea mapas, enigmas y puertas
+    Capasjuego();           // recrea las capas (si no, se pierden)
+    mapaActual = 0;
+    listaMapas[0].visitada = true;
+    salaAnterior = -1;      // para que vuelva a mostrar el nombre de la sala
+
+    jugadorPos = {1, 1};
+    jugadorPixeles = celdaAPixeles(jugadorPos);
+    jugadorMoviendose = false;
+
+    direccionJugador = NINGUNA;
+    frameJugador = 0;
+    tiempoFrame = 0.0f;
+
+    mostrandoEnigma = false;
+    mensajeFeedback = "";
+    tiempoFeedback = 0.0f;
+    pausado = false;
 }
 
 void dibujarJugador() {
@@ -789,7 +842,7 @@ void dibujarOscuridad() {
     float radioDegradado = 200.0f;   // zona donde se va oscureciendo poco a poco
     int pasos = 10;                  // degradado mas suave
     float grosor = radioDegradado / pasos;
-    float oscuridadMax = 0.95f;      // 1.0 = negro total]
+    float oscuridadMax = 0.95f;      // 1.0 = negro total
 
     //oscureciendo hacia afuera como circulos
     for (int i = 0; i < pasos; i++) {
@@ -849,22 +902,42 @@ void dibujarNombreSala() {
     DrawText(nombre.c_str(), x, y, tamanio, Fade(WHITE, alfa));
 }
 
+// ---------------------
+// HUD DE VIDA
+// ---------------------
+void dibujarCorazon(int x, int y, int tam, Color color) {
+    float r = tam / 4.0f;
+    DrawCircle(x + r, y + r, r, color);
+    DrawCircle(x + 3 * r, y + r, r, color);
+    DrawTriangle(
+        {(float)x, (float)(y + r * 1.3f)},
+        {(float)(x + tam / 2.0f), (float)(y + tam)},
+        {(float)(x + tam), (float)(y + r * 1.3f)},
+        color
+    );
+}
+
+void dibujarVida() {
+    for (int i = 0; i < jugador.vidaMax; i++) {
+        Color c = (i < jugador.vida) ? RED : DARKGRAY;
+        dibujarCorazon(20 + i * 50, 20, 40, c);
+    }
+}
+
 void mapa() {
     ClearBackground(BLACK);
+    if (invulnerable > 0.0f) invulnerable -= GetFrameTime();
     manejarEnigma();
     if (!mostrandoEnigma) {
         moverJugador();
     }
-    actualizarNombreSala(); 
+    actualizarNombreSala();
     dibujarEscena();
     dibujarUIEnigma();
     dibujarOscuridad();
+    dibujarVida();          // despues de la oscuridad para que los corazones siempre se vean
     dibujarNombreSala();
 }
-
-
-
-
 
 int main() {
     int ancho = GetMonitorWidth(0);
@@ -881,6 +954,7 @@ int main() {
 
     MapasJuego();
     Capasjuego();
+    listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
 
     camara.zoom = 1.0f;
@@ -891,7 +965,6 @@ int main() {
     musicaFondo.looping = true;
     SetMusicVolume(musicaFondo, 0.5f);
     PlayMusicStream(musicaFondo);
-
 
     while (!WindowShouldClose()) {
         UpdateMusicStream(musicaFondo);
@@ -921,11 +994,22 @@ int main() {
                 }
                 if (!pausado) {
                     mapa();
+                    if (jugador.vida <= 0) PantallaActual = GAMEOVER;
                 } else {
                     dibujarEscena();
                     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.5f));
                     DrawText("PAUSA", GetScreenWidth() / 2 - 80, GetScreenHeight() / 2 - 100, 40, WHITE);
                     DrawText("ESC - Continuar", GetScreenWidth() / 2 - 120, GetScreenHeight() / 2, 30, WHITE);
+                }
+                break;
+
+            case GAMEOVER:
+                ClearBackground(BLACK);
+                DrawText("GAME OVER", GetScreenWidth()/2 - 150, GetScreenHeight()/2 - 80, 60, RED);
+                DrawText("Presiona [Enter] para reintentar", GetScreenWidth()/2 - 230, GetScreenHeight()/2 + 10, 30, WHITE);
+                if (IsKeyPressed(KEY_ENTER)) {
+                    GameOver();
+                    PantallaActual = JUEGO;
                 }
                 break;
         }
