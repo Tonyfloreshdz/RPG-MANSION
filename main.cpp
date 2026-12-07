@@ -75,6 +75,17 @@ struct JUGADOR {
 JUGADOR jugador = {1, 1};
 Direccion direccionJugador = NINGUNA;
 
+// Inventario
+
+struct items{
+    string nombre;
+    string descripcion;
+    Texture2D icono;
+};
+
+vector<items>InventarioFuera;
+vector<items>InventarioDentro;
+
 // PANTALLA DE CARGA
 void pantallaCarga(int progreso) {
     ClearBackground(BLACK);
@@ -127,19 +138,27 @@ void Codex(Rectangle dstDiario){
 
 void Personajes(Rectangle dstDiario){
 
-        DrawText("Personajes", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+    DrawText("Personajes", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
 
 } 
 
 void Inventario(Rectangle dstDiario){
 
-        DrawText("Invetntario", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+    DrawText("Inventario", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+
+    if(InventarioFuera.empty() && InventarioDentro.empty()){
+        DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 50.0f), 20, BLACK);
+    }
+
+    for(size_t i=0; i<InventarioFuera.size(); i++){
+
+    }
 
 } 
 
 void Notas(Rectangle dstDiario){
 
-        DrawText("Notas", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+    DrawText("Notas", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
 
 }
 
