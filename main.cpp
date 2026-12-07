@@ -305,6 +305,9 @@ void animacionDiario(
         
         Rectangle rectFlecha = {posx, posy, anchoFlecha, altoFlecha};
         bool hoverFlecha = CheckCollisionPointRec(mousepos, rectFlecha);
+        if(CheckCollisionPointRec(mousepos, dstDiario)){
+            hoverFlecha = false;
+        }
 
         float obj = (hoverFlecha || i == seccionA) ? 1.0f : 0.0f;
         float velFlecha = 8.0f;
@@ -349,6 +352,9 @@ void animacionDiario(
     Rectangle rectRoja = {mFueraR + (DestR - mFueraR) * f, posYR, anchoRoja, altoRoja};
     bool hoverRoja = CheckCollisionPointRec(mousepos,rectRoja);
     float cerrarRoja = hoverRoja ? 1.0f : 0.0f;
+    if(CheckCollisionPointRec(mousepos, dstDiario)){
+        hoverRoja = false;
+    }
 
     if(animCerrar < cerrarRoja){
         animCerrar += tf * 8.0f;
