@@ -33,14 +33,17 @@ Texture2D texturaPared2;
 Texture2D texturaz;
 Texture2D texturad;
 Texture2D texturaPiso;
-Texture2D texturaPuerta;
 
-// Abajo
-Texture2D DOWN1, DOWN2, DOWN3, DOWN4, DOWN5, DOWN6;
-// Derecha e Izquierda
-Texture2D LF1, LF2, LF3, LF4, LF5, LF6;
-// Arriba
-Texture2D UP1, UP2, UP3, UP4, UP5, UP6;
+Texture2D texturaPuerta;
+Texture2D D1;
+Texture2D D2;
+Texture2D D3;
+
+Texture2D Col;
+
+Texture2D DOWN1, DOWN2, DOWN3, DOWN4, DOWN5, DOWN6;// Abajo
+Texture2D LF1, LF2, LF3, LF4, LF5, LF6;// Derecha e Izquierda
+Texture2D UP1, UP2, UP3, UP4, UP5, UP6;// Arriba
 
 // OPCIONES
 enum Pantalla {
@@ -143,6 +146,12 @@ void CargarTexturas() {
     UP4 = LoadTexture("assets/images/Game/Jugador/Run28.png");
     UP5 = LoadTexture("assets/images/Game/Jugador/Run29.png");
     UP6 = LoadTexture("assets/images/Game/Jugador/Run30.png");
+
+    D1 = LoadTexture("assets/images/Game/D1.png");
+    D2 = LoadTexture("assets/images/Game/D2.png");
+    D3 = LoadTexture("assets/images/Game/D3.png");
+
+    Col = LoadTexture("assets/images/Game/Col.png");
 }
 
 //-----------------------
@@ -179,6 +188,7 @@ struct Enigma {
 // ACTUALIZADO: Cada mapa ahora controla su propia puerta y su enigma
 struct Mapa {
     vector<vector<int>> celdas; // 0=libre, 1=pared, 2=puerta, 6=enigma
+    vector<vector<int>> capa2;
     //vector<Puerta> puertas;
     bool puertaAbierta = true;
     Enigma enigma;
@@ -255,20 +265,20 @@ bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocid
 
 // Mapas
 void MapasJuego() {
-    listaMapas.resize(3);
-    grafo.resize(3);//nodo por sala
+    listaMapas.resize(4);
+    grafo.resize(4);//nodo por sala
 
     // MAPA 0: 10 filas x 10 columnas
     listaMapas[0].celdas = {
-        {5,1,1,3,2,3,1,1,4},
-        {5,0,0,0,0,0,0,0,4},
-        {5,0,0,0,0,0,0,0,4},
-        {5,0,0,6,0,0,0,0,4}, // <-- El '6' en (4, 3) es el pedestal del enigma
-        {2,0,0,0,0,0,0,0,2}, // puerta en columna 9, fila 4
-        {5,0,0,0,0,0,0,0,4},
-        {5,0,0,0,0,0,0,0,4},
-        {5,0,0,0,0,0,0,0,4},
-        {5,1,1,1,2,1,1,1,4},
+        { 5, 1, 1, 3, 1, 3, 1, 1, 4},
+        { 5, 0, 0, 0, 0, 0, 0, 0, 4},
+        { 5, 0,12, 0, 0, 0,12, 0, 4},
+        { 5, 0, 0, 6, 0, 0, 0, 0, 4}, // <-- El '6' en (4, 3) es el pedestal del enigma
+        { 2, 0, 0, 0, 0, 0, 0, 0, 2}, // puerta en columna 9, fila 4
+        { 5, 0, 0, 0, 0, 0, 0, 0, 4},
+        { 5, 0,12, 0, 0, 0,12, 0, 4},
+        { 5, 0, 0, 0, 0, 0, 0, 0, 4},
+        { 5, 1, 1, 1, 1, 1, 1, 1, 4},
     };
 
     // CONEXION ENIGMA MAPA 0: Bloqueamos la puerta hasta resolverlo
@@ -283,9 +293,9 @@ void MapasJuego() {
     // MAPA 1: 5 filas x 20 columnas
     listaMapas[1].celdas = {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
-        {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
+        {5,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,4},
         {2,0,0,0,0,0,0,0,0,6,0,0,0,0,0,0,0,0,0,2}, // <-- El '6' en (9, 2) es el enigma
-        {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
+        {5,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
@@ -301,19 +311,39 @@ void MapasJuego() {
 
     // MAPA 2: 40 filas x 40 columnas
     listaMapas[2].celdas = {
-        {5,1,1,1,1,1,1,1,1,4},
-        {2,0,0,0,0,0,0,0,0,4},
-        {5,0,0,0,0,0,0,0,0,4},
-        {5,0,0,0,0,0,0,0,0,4},
-        {5,1,1,1,1,1,1,1,1,4},
+        {5,1,1,1,1,1,1,1,1,1,4},
+        {5,0,0,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,0,0,4},
+        {2,0,0,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,0,0,4},
+        {5,1,1,1,1,1,1,1,1,1,4},
+        {5,1,1,1,1,1,1,1,1,1,4},
+    };
+
+    listaMapas[3].celdas = {
+        {5,1,1,1,8,1,1,1,8,1,1,1,8,1,1,1,4},
+        {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
+        {2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2},
+        {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
 
     // Conexiones de puertas entre mapas
     // Conexiones de puertas entre mapas (GRAFO)
     puerta(0, {8, 4},  1, {1, 2});    // sala 0 -> sala 1
     puerta(1, {0, 2},  0, {7, 4});    // sala 1 -> sala 0
-    puerta(1, {19, 2}, 2, {1, 1});    // sala 1 -> sala 2
-    puerta(2, {0, 1},  1, {18, 2});   // sala 2 -> sala 1
+
+    puerta(0, {0, 4},  3, {14, 3});
+    puerta(3, {15, 3},  0, {1, 4});
+
+    puerta(1, {19, 2}, 2, {1, 4});    // sala 1 -> sala 2
+    puerta(2, {0, 4},  1, {18, 2});   // sala 2 -> sala 1
 } 
 
 // Dice si se puede pisar una celda
@@ -328,10 +358,10 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
     int valorCelda = mapa.celdas[posicion.y][posicion.x];
 
     if (valorCelda == 1 || valorCelda == 3 ||
-        valorCelda == 4 || valorCelda == 5) {
+        valorCelda == 4 || valorCelda == 5 || valorCelda == 12) {
         return false;
     }
-    if (valorCelda == 2 && puertaAbierta == false) { // 2 = puerta cerrada
+    if ((valorCelda == 2 || valorCelda == 8) && puertaAbierta == false) { // 2 = puerta cerrada
         return false;
     }
     return true;
@@ -489,7 +519,7 @@ void dibujarUIEnigma() {
     }
 }
 
-void dibujarMapa() {
+/* void dibujarMapa() {
     Mapa& mapaDondeEstoy = listaMapas[mapaActual];
     Tamano tamano = obtenerTamano(mapaDondeEstoy);
 
@@ -499,15 +529,15 @@ void dibujarMapa() {
 
             Texture2D textura = texturaPiso;
             if (valorCelda == 1) {
-                textura = texturaPared;
+                textura = texturaPared;     //Pared
             } else if (valorCelda == 3) {
-                textura = texturaPared2;
+                textura = texturaPared2;    //Pared2
             } else if (valorCelda == 2) {
-                textura = texturaPuerta;
+                textura = texturaPuerta;    //Tunel
             } else if (valorCelda == 4) {
-                textura = texturaz;
+                textura = texturaz;         //Izq
             } else if (valorCelda == 5) {
-                textura = texturad;
+                textura = texturad;         //Der
             }
 
             Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
@@ -534,6 +564,87 @@ void dibujarMapa() {
             }
         }
     }
+} */
+void dibujarMapa(const vector<vector<int>>& matriz) {      // CAMBIO 1: recibe la matriz
+    if (matriz.empty()) return;                             // CAMBIO 2: si la capa no existe, no hace nada
+
+    Mapa& mapaDondeEstoy = listaMapas[mapaActual];
+
+    for (int fila = 0; fila < (int)matriz.size(); fila++) {                  // CAMBIO 3
+        for (int columna = 0; columna < (int)matriz[fila].size(); columna++) {
+            int valorCelda = matriz[fila][columna];                          // CAMBIO 3
+            if (valorCelda == -1) continue;                          // CAMBIO 4: -1 = nada
+
+            Texture2D textura = texturaPiso;
+            if (valorCelda == 1) {
+                textura = texturaPared;     //Pared
+            } else if (valorCelda == 3) {
+                textura = texturaPared2;    //Pared2
+            } else if (valorCelda == 2) {
+                textura = texturaPuerta;    //Tunel
+            } else if (valorCelda == 4) {
+                textura = texturaz;         //Izq
+            } else if (valorCelda == 5) {
+                textura = texturad;         //Der
+            } else if (valorCelda == 7) {
+                textura = D1;   //Bloque extra
+            } else if (valorCelda == 8) {
+                textura = D2;   //Bloque extra
+            } else if (valorCelda == 9) {
+                textura = D3;
+            } else if (valorCelda == 10) {
+                textura = Col;
+            } else if (valorCelda == 12) {
+                textura = texturaPiso;
+            }
+
+            Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
+            Rectangle destino = {
+                (float)(columna * tamanoCelda),
+                (float)(fila * tamanoCelda),
+                (float)tamanoCelda,
+                (float)tamanoCelda
+            };
+
+            // Si la puerta esta cerrada, la tintamos ligeramente de rojo para que se note bloqueada
+            Color tinte = WHITE;
+            if (valorCelda == 2 && !mapaDondeEstoy.puertaAbierta) {
+                tinte = RED;
+            }
+
+            DrawTexturePro(textura, origen, destino, {0, 0}, 0.0f, tinte);
+
+            // CONEXION: Dibujar el pedestal del enigma si la celda es 6
+            if (valorCelda == 6) {
+                Color colorPedestal = mapaDondeEstoy.enigma.resuelto ? DARKGREEN : GOLD;
+                DrawRectangle(columna * tamanoCelda + 20, fila * tamanoCelda + 20, 40, 40, colorPedestal);
+                DrawText("?", columna * tamanoCelda + 34, fila * tamanoCelda + 26, 28, BLACK);
+            }
+        }
+    }
+}
+
+
+void Capasjuego(){
+    listaMapas[0].capa2 = {
+        {-1,-1,-1,-1, 9,-1,-1,-1,-1},
+        {-1,-1,-1,-1,-1,-1,-1,-1,-1},
+        {-1,-1,10,-1,-1,-1,10,-1,-1},  
+        {-1,-1,-1,-1,-1,-1,-1,-1,-1},
+        {-1,-1,-1,-1,-1,-1,-1,-1,-1},
+        {-1,-1,-1,-1,-1,-1,-1,-1,-1}, 
+        {-1,-1,10,-1,-1,-1,10,-1,-1},
+        {-1,-1,-1,-1,-1,-1,-1,-1,-1},
+        {-1,-1,-1,-1, 7,-1,-1,-1,-1},
+    };
+    listaMapas[1].capa2 = {
+        {-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1},
+        {-1,-1,10,-1,10,-1,10,-1,10,-1,10,-1,10,-1,10,-1,10,-1,10,-1},
+        {-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1},
+        {-1,-1,10,-1,10,-1,10,-1,10,-1,10,-1,10,-1,10,-1,10,-1,10,-1},
+        {-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1},
+        {-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1}
+    };
 }
 
 void dibujarJugador() {
@@ -602,7 +713,8 @@ void dibujarEscena() {
     camara.offset.y = GetScreenHeight() / 2.0f;
 
     BeginMode2D(camara);
-        dibujarMapa();
+        dibujarMapa(listaMapas[mapaActual].celdas);   // capa de abajo
+        dibujarMapa(listaMapas[mapaActual].capa2);    // capa de encima
         dibujarJugador();
     EndMode2D();
 }
@@ -617,6 +729,10 @@ void mapa() {
     dibujarUIEnigma();
 }
 
+
+
+
+
 int main() {
     int ancho = GetMonitorWidth(0);
     int alto = GetMonitorHeight(0);
@@ -629,6 +745,7 @@ int main() {
     Pantalla PantallaActual = JUEGO;
 
     MapasJuego();
+    Capasjuego();
     jugadorPixeles = celdaAPixeles(jugadorPos);
 
     camara.zoom = 1.0f;
