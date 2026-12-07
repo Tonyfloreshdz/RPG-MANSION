@@ -265,8 +265,8 @@ bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocid
 
 // Mapas
 void MapasJuego() {
-    listaMapas.resize(4);
-    grafo.resize(4);//nodo por sala
+    listaMapas.resize(8);
+    grafo.resize(8);//nodo por sala
 
     // MAPA 0: 10 filas x 10 columnas
     listaMapas[0].celdas = {
@@ -334,16 +334,98 @@ void MapasJuego() {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
 
+    listaMapas[4].celdas = {
+        {5,1,1,1,1,1,4},
+        {5,0,0,0,0,0,4},
+        {5,0,0,0,0,0,4},
+        {5,0,0,0,0,0,4},
+        {5,1,1,8,1,1,4}
+    };
+
+    listaMapas[5].celdas = {
+        {5,1,1,1,1,1,4},
+        {5,0,0,0,0,0,4},
+        {5,0,0,0,0,0,4},
+        {5,0,0,0,0,0,4},
+        {5,1,1,8,1,1,4}
+    };
+
+    listaMapas[6].celdas = {
+        {5,1,1,1,1,1,4},
+        {5,0,0,0,0,0,4},
+        {5,0,0,0,0,0,4},
+        {5,0,0,0,0,0,4},
+        {5,1,1,8,1,1,4}
+    };
+
+    listaMapas[7].celdas = {
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,4},
+        {5,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,4},
+        {5,1,1,1,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,0,1,0,1,4},
+        {5,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,1,4},
+        {5,0,1,1,1,1,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,1,1,4},
+        {5,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,1,0,1,0,1,0,1,0,1,0,0,0,0,0,0,0,1,4},
+        {5,0,1,1,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,4},
+        {5,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,1,4},
+        {5,1,1,0,1,0,1,0,1,1,1,1,1,1,1,1,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,4},
+        {5,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,1,0,0,0,1,4},
+        {5,0,1,1,1,0,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,0,1,4},
+        {5,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,4},
+        {5,0,1,1,1,1,1,0,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,4},
+        {5,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1,4},
+        {5,0,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,4},
+        {5,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,1,4},
+        {5,0,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,1,4},
+        {5,0,1,1,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,1,1,0,1,0,1,0,1,4},
+        {5,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0,1,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,1,0,0,2},
+        {5,0,1,1,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1,1,1,4},
+        {5,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,1,4},
+        {5,0,1,1,1,1,1,0,1,0,1,1,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,0,1,4},
+        {5,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,1,4},
+        {5,1,1,0,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1,4},
+        {5,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,4},
+        {5,0,1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,4},
+        {5,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,1,0,1,0,1,4},
+        {5,1,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,1,1,0,1,4},
+        {5,0,0,0,1,0,1,0,0,0,1,0,1,0,1,0,0,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,1,0,0,0,1,4},
+        {5,0,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,4},
+        {5,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,1,4},
+        {5,0,1,0,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,0,1,0,1,4},
+        {5,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,1,0,0,0,1,0,1,4},
+        {5,0,1,0,1,1,1,0,1,1,1,1,1,1,1,1,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,0,1,4},
+        {5,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,1,0,1,4},
+        {5,0,1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,4},
+        {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,1,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
+    };
+
+
     // Conexiones de puertas entre mapas
     // Conexiones de puertas entre mapas (GRAFO)
+    //der
     puerta(0, {8, 4},  1, {1, 2});    // sala 0 -> sala 1
     puerta(1, {0, 2},  0, {7, 4});    // sala 1 -> sala 0
 
-    puerta(0, {0, 4},  3, {14, 3});
-    puerta(3, {15, 3},  0, {1, 4});
-
     puerta(1, {19, 2}, 2, {1, 4});    // sala 1 -> sala 2
     puerta(2, {0, 4},  1, {18, 2});   // sala 2 -> sala 1
+
+    //izq
+    puerta(0, {0, 4},  3, {15, 3});
+    puerta(3, {16, 3},  0, {1, 4});
+    //habitaciones
+    puerta(3, {12, 0}, 4, {3, 3});
+    puerta(4, {3, 4}, 3, {12, 1});
+    //habitaciones2
+    puerta(3, {8, 0}, 5, {3, 3});
+    puerta(5, {3, 4}, 3, {8, 1});
+    //habitaciones3
+    puerta(3, {4, 0}, 6, {3, 3});
+    puerta(6, {3, 4}, 3, {4, 1});
+    //laberinto
+    puerta(3, {0, 3},   7, {38, 19});   // sala 3 (puerta izquierda) -> entras al laberinto
+    puerta(7, {39, 19}, 3, {1, 3});     // laberinto -> vuelves a la sala 3, junto a su puerta izquierda  
 } 
 
 // Dice si se puede pisar una celda
@@ -519,52 +601,6 @@ void dibujarUIEnigma() {
     }
 }
 
-/* void dibujarMapa() {
-    Mapa& mapaDondeEstoy = listaMapas[mapaActual];
-    Tamano tamano = obtenerTamano(mapaDondeEstoy);
-
-    for (int fila = 0; fila < tamano.filas; fila++) {
-        for (int columna = 0; columna < tamano.columnas; columna++) {
-            int valorCelda = mapaDondeEstoy.celdas[fila][columna];
-
-            Texture2D textura = texturaPiso;
-            if (valorCelda == 1) {
-                textura = texturaPared;     //Pared
-            } else if (valorCelda == 3) {
-                textura = texturaPared2;    //Pared2
-            } else if (valorCelda == 2) {
-                textura = texturaPuerta;    //Tunel
-            } else if (valorCelda == 4) {
-                textura = texturaz;         //Izq
-            } else if (valorCelda == 5) {
-                textura = texturad;         //Der
-            }
-
-            Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
-            Rectangle destino = {
-                (float)(columna * tamanoCelda),
-                (float)(fila * tamanoCelda),
-                (float)tamanoCelda,
-                (float)tamanoCelda
-            };
-
-            // Si la puerta esta cerrada, la tintamos ligeramente de rojo para que se note bloqueada
-            Color tinte = WHITE;
-            if (valorCelda == 2 && !mapaDondeEstoy.puertaAbierta) {
-                tinte = RED;
-            }
-
-            DrawTexturePro(textura, origen, destino, {0, 0}, 0.0f, tinte);
-
-            // CONEXION: Dibujar el pedestal del enigma si la celda es 6
-            if (valorCelda == 6) {
-                Color colorPedestal = mapaDondeEstoy.enigma.resuelto ? DARKGREEN : GOLD;
-                DrawRectangle(columna * tamanoCelda + 20, fila * tamanoCelda + 20, 40, 40, colorPedestal);
-                DrawText("?", columna * tamanoCelda + 34, fila * tamanoCelda + 26, 28, BLACK);
-            }
-        }
-    }
-} */
 void dibujarMapa(const vector<vector<int>>& matriz) {      // CAMBIO 1: recibe la matriz
     if (matriz.empty()) return;                             // CAMBIO 2: si la capa no existe, no hace nada
 
@@ -704,6 +740,30 @@ void dibujarJugador() {
     DrawTexturePro(textura, origen, destino, {0, 0}, 0.0f, WHITE);
 }
 
+void dibujarOscuridad() {
+    if (mapaActual != 7) return;   // a cual mapa se le quiere aplicar
+
+    // El personaje siempre esta en el centro de la pantalla (por la camara)
+    Vector2 centro = { GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f };
+
+    float radioLibre = 120.0f;       // zona totalmente clara alrededor del jugador
+    float radioDegradado = 200.0f;   // zona donde se va oscureciendo poco a poco
+    int pasos = 10;                  // degradado mas suave
+    float grosor = radioDegradado / pasos;
+    float oscuridadMax = 0.95f;      // 1.0 = negro total]
+
+    //oscureciendo hacia afuera como circulos
+    for (int i = 0; i < pasos; i++) {
+        float interior = radioLibre + i * grosor;
+        float exterior = interior + grosor + 1;
+        float alfa = (i + 1) / (float)pasos * oscuridadMax;
+        DrawRing(centro, interior, exterior, 0, 360, 64, Fade(BLACK, alfa));
+    }
+
+    float enorme = (float)(GetScreenWidth() + GetScreenHeight());
+    DrawRing(centro, radioLibre + radioDegradado, enorme, 0, 360, 64, Fade(BLACK, oscuridadMax));
+}
+
 void dibujarEscena() {
     ClearBackground(BLACK);
 
@@ -727,6 +787,7 @@ void mapa() {
     }
     dibujarEscena();
     dibujarUIEnigma();
+    dibujarOscuridad();
 }
 
 
