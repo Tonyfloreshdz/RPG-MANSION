@@ -187,6 +187,7 @@ struct Enigma {
 
 // ACTUALIZADO: Cada mapa ahora controla su propia puerta y su enigma
 struct Mapa {
+    string nombre;
     vector<vector<int>> celdas; // 0=libre, 1=pared, 2=puerta, 6=enigma
     vector<vector<int>> capa2;
     //vector<Puerta> puertas;
@@ -229,6 +230,8 @@ Vector2 celdaAPixeles(Pos celda) {
 //---------------------
 vector<Mapa> listaMapas;
 int mapaActual = 0;
+float salaAnterior = -1;
+float tiempoNombre = 0.0f;
 Pos jugadorPos = {1, 1};
 Vector2 jugadorPixeles = {50, 50};
 bool jugadorMoviendose = false;
@@ -267,6 +270,15 @@ bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocid
 void MapasJuego() {
     listaMapas.resize(8);
     grafo.resize(8);//nodo por sala
+
+    listaMapas[0].nombre = "Entrada Principal";
+    listaMapas[1].nombre = "Pasillo Largo";
+    listaMapas[2].nombre = "Biblioteca";
+    listaMapas[3].nombre = "Salon Principal";
+    listaMapas[4].nombre = "Habitacion de";
+    listaMapas[5].nombre = "Habitacion de";
+    listaMapas[6].nombre = "Habitacion de";
+    listaMapas[7].nombre = "El Laberinto";
 
     // MAPA 0: 10 filas x 10 columnas
     listaMapas[0].celdas = {
@@ -779,15 +791,48 @@ void dibujarEscena() {
     EndMode2D();
 }
 
+void actualizarNombreSala() {
+    if (mapaActual != salaAnterior) {
+        salaAnterior = mapaActual;
+        tiempoNombre = 1.0f;     // segundos que se muestra
+    }
+}
+
+void dibujarNombreSala() {
+    if (tiempoNombre <= 0.0f) return;
+    string nombre = listaMapas[mapaActual].nombre;
+    if (nombre == "") return;
+
+    tiempoNombre -= GetFrameTime();
+
+    // Se ve completo y en el ultimo segundo se desvanece
+    float alfa;
+    if (tiempoNombre > 0.5f) {
+        alfa = 1.0f;
+    } else {
+        alfa = tiempoNombre / 0.5f;
+    }
+
+    int tamanio = 40;
+    int ancho = MeasureText(nombre.c_str(), tamanio);
+    int x = (GetScreenWidth() - ancho) / 2;
+    int y = 80;
+
+    DrawRectangle(x - 30, y - 15, ancho + 60, tamanio + 30, Fade(BLACK, 0.6f * alfa));
+    DrawText(nombre.c_str(), x, y, tamanio, Fade(WHITE, alfa));
+}
+
 void mapa() {
     ClearBackground(BLACK);
     manejarEnigma();
     if (!mostrandoEnigma) {
         moverJugador();
     }
+    actualizarNombreSala(); 
     dibujarEscena();
     dibujarUIEnigma();
     dibujarOscuridad();
+    dibujarNombreSala();
 }
 
 
