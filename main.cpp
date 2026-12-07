@@ -17,6 +17,8 @@ int progreso = 0;
 // Pausa
 bool pausado = false;
 bool diarioAbierto = false;
+bool cerrando = false;
+float animDiario = 0.0f;
 float animentrada = 0.0f;
 
 // Player
@@ -145,11 +147,23 @@ Rectangle DistDiario(float& animentrada, float& fo){
 
     float velEntrada = 2.0f;
     float x = GetFrameTime();
-    animentrada += x*velEntrada;
+    
+    if(!cerrando){
+        animentrada += x * velEntrada;
 
-    if(animentrada > 1.0f){
-        animentrada = 1.0f;
+        if(animentrada > 1.0f){
+            animentrada = 1.0f;
+        }
+    }else{
+        animentrada -= x * velEntrada;
+
+        if(animentrada < 0.0f){
+            animentrada = 0.0f;
+            diarioAbierto = false;
+            cerrando = false;
+        }
     }
+    
 
     float f = 1.0f -powf(1.0f - animentrada, 3.0f);
     fo = f;
@@ -270,8 +284,7 @@ void animacionDiario(
     DrawText(textoRoja, textoRx, textoRy, 30, BLACK);
 
     if(hoverRoja && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-        diarioAbierto = false;
-        animentrada = 0.0f;
+        cerrando = true;
     }
 
     if(IsTextureValid(texturaDiario)){
@@ -310,57 +323,57 @@ void validarDiario(Rectangle idleDiario, bool hoverDiario){
     float tf = GetFrameTime();
     float anchoPantalla = (float)GetScreenWidth();
     Vector2 mousepos = GetMousePosition();
+    float altoB = 150.0f;
+    float anchoB = altoB * ((float)texturaFlechaBlanca.width / (float)texturaFlechaBlanca.height);
+    float posBy = 50.0f;
+    float InicioB = anchoPantalla - (anchoB * 0.5f);
+    float finB = anchoPantalla - anchoB + 25.0f;
+    float posBx = InicioB + (finB - InicioB) * animDiario;
+    if(animFlecha[0] == 0.0f) posBx = InicioB;
+
+    Rectangle rectB = {posBx, posBy, anchoB, altoB};
+    bool hoverB = CheckCollisionPointRec(mousepos, rectB);
+    float velB = 8.0f;
+
+    if(IsTextureValid(texturaFlechaBlanca)){
+        Rectangle scF = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
+        DrawTexturePro(texturaFlechaBlanca, scF, rectB, {0.0f, 0.0f}, 0.0f, WHITE);
+
+    }else{
+        DrawRectangleRec(rectB, WHITE);
+    }
+
+    const char* textoDiario = "Diario";
+    int anchoTexto = MeasureText(textoDiario, 30);
+    int textox = (int)(rectB.x + (rectB.width - anchoTexto)* 0.15f);
+    int textoy = (int)(rectB.y + (rectB.height - 30)* 0.5f);
+    DrawText(textoDiario, textox, textoy, 30, hoverB ? RED: BLACK);
 
     if(!diarioAbierto){
-
-        float altoB = 150.0f;
-        float anchoB = altoB * ((float)texturaFlechaBlanca.width / (float)texturaFlechaBlanca.height);
-        float posBy = 25.0f;
-        float InicioB = anchoPantalla - (anchoB * 0.5f);
-        float finB = anchoPantalla - anchoB + 25.0f;
-        float posBx = InicioB + (finB - InicioB) * animFlecha[0];
-        if(animFlecha[0] == 0.0f) posBx = InicioB;
-
-        Rectangle rectB = {posBx, posBy, anchoB, altoB};
-        bool hoverB = CheckCollisionPointRec(mousepos, rectB);
         float objB = hoverB ? 1.0f : 0.0f;
-        float velB = 8.0f;
+        
+        if(animDiario < objB){
+            animDiario += tf * velB;
 
-        if(animFlecha[0] < objB){
-            animFlecha[0] += tf * velB;
-
-            if(animFlecha[0] > objB) animFlecha[0] = objB;
-        }else if (animFlecha[0] > objB){
-            animFlecha[0] -= tf* velB;
-            if(animFlecha[0] < objB) animFlecha[0] = objB;
+            if(animDiario > objB) animDiario = objB;
+        }else if (animDiario > objB){
+            animDiario -= tf* velB;
+            if(animDiario < objB) animDiario = objB;
         }
-
-        if(IsTextureValid(texturaFlechaBlanca)){
-            Rectangle scF = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
-            DrawTexturePro(texturaFlechaBlanca, scF, rectB, {0.0f, 0.0f}, 0.0f, WHITE);
-
-        }else{
-            DrawRectangleRec(rectB, WHITE);
-        }
-
-        const char* textoDiario = "Diario";
-        int anchoTexto = MeasureText(textoDiario, 30);
-        int textox = (int)(rectB.x + (rectB.width - anchoTexto)* 0.05f);
-        int textoy = (int)(rectB.y + (rectB.height - 30)* 0.05f);
-        DrawText(textoDiario, textox, textoy, 30, hoverB ? RED: BLACK);
 
         if(hoverB && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             diarioAbierto=true;
+            cerrando = false;
             animentrada = 0.0f;
+            animDiario = 0.0f;
             seccionA = 0;
             animFlecha[0] = 1.0f;
             animFlecha[1] = 0.0f;
             animFlecha[2] = 0.0f;
             animFlecha[3] = 0.0f;
-
         }
-
     }else{
+        
         Diario(animentrada);
     }
 }
