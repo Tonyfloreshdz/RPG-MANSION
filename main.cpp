@@ -19,13 +19,15 @@ Camera2D camara = { 0 };
 
 // Barra de carga
 int progreso = 0;
-
 // Pausa
 bool pausado = false;
-
 // Player
 int frameJugador = 0; // caminata
 float tiempoFrame = 0.0f;
+
+Sound sonidoPuerta;
+Music musicaFondo;
+
 Texture2D texturaJugador;
 
 Texture2D texturaPared;
@@ -154,6 +156,15 @@ void CargarTexturas() {
     Col = LoadTexture("assets/images/Game/Col.png");
 }
 
+void CargarSonidos() {
+    sonidoPuerta = LoadSound("assets/sounds/Door.mp3");
+
+    SetSoundVolume(sonidoPuerta, 1.0f);
+}
+
+void LiberarSonidos() {
+    UnloadSound(sonidoPuerta);
+}
 //-----------------------
 //   MAPA, ENIGMAS Y JUGADOR
 //-----------------------
@@ -464,6 +475,7 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
 void revisarPuerta() {
     for (const Puerta& p : grafo[mapaActual]) {
         if (mismaPosicion(jugadorPos, p.pos)) {
+            PlaySound(sonidoPuerta);
             mapaActual = p.mapaDestino;
             jugadorPos = p.llegada;
             jugadorPixeles = celdaAPixeles(jugadorPos);
@@ -844,6 +856,8 @@ int main() {
     int alto = GetMonitorHeight(0);
 
     InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
+    InitAudioDevice();
+    CargarSonidos();
     CargarTexturas();
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
@@ -857,7 +871,15 @@ int main() {
     camara.zoom = 1.0f;
     camara.rotation = 0.0f;
 
+    //Audio
+    musicaFondo = LoadMusicStream("assets/sounds/1.mp3");
+    musicaFondo.looping = true;
+    SetMusicVolume(musicaFondo, 0.5f);
+    PlayMusicStream(musicaFondo);
+
+
     while (!WindowShouldClose()) {
+        UpdateMusicStream(musicaFondo);
         if (IsKeyPressed(KEY_F11)) {
             ToggleFullscreen();
         }
@@ -894,6 +916,9 @@ int main() {
         }
         EndDrawing();
     }
+    LiberarSonidos();
+    UnloadMusicStream(musicaFondo);
+    CloseAudioDevice();
     CloseWindow();
     return 0;
 }
