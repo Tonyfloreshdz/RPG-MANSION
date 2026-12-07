@@ -3,6 +3,8 @@
 #include <vector>
 #include <string>
 #include <cmath>
+#include <fstream>
+#include <sstream>
 
 using namespace std;
 
@@ -75,6 +77,17 @@ struct JUGADOR {
 JUGADOR jugador = {1, 1};
 Direccion direccionJugador = NINGUNA;
 
+//codex
+struct CodexNotas{
+    string titulo;
+    string texto;
+    bool desbloqueado;
+};
+
+vector<CodexNotas> codex = {
+    {"INTRODUCCIÓN", "assets/codex/preuba.txt", true}
+};
+
 // Inventario
 
 struct items{
@@ -85,6 +98,16 @@ struct items{
 
 vector<items>InventarioFuera;
 vector<items>InventarioDentro;
+
+struct NotasTxt{
+    string titulo;
+    string texto;
+    bool desbloqueado;
+};
+
+vector<NotasTxt> notas = {
+    {"INTRODUCCIÓN", "assets/codex/preuba.txt", true}
+};
 
 // PANTALLA DE CARGA
 void pantallaCarga(int progreso) {
@@ -147,12 +170,12 @@ void Inventario(Rectangle dstDiario){
     DrawText("Inventario", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
 
     if(InventarioFuera.empty() && InventarioDentro.empty()){
-        DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 50.0f), 20, BLACK);
+        DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 100.0f), 30, BLACK);
     }
 
-    for(size_t i=0; i<InventarioFuera.size(); i++){
+    //for(size_t i=0; i<InventarioFuera.size(); i++){
 
-    }
+    //}
 
 } 
 
