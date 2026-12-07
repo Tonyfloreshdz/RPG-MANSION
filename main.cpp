@@ -37,6 +37,7 @@ Texture2D texturaPuerta;
 Texture2D texturaDiario;
 Texture2D texturaFlechaBlanca;
 Texture2D texturaFlechaRoja;
+Texture2D texturaFlechaDiario;
 
 // Abajo
 Texture2D DOWN1, DOWN2, DOWN3, DOWN4, DOWN5, DOWN6;
@@ -105,6 +106,9 @@ struct NotasTxt{
     bool desbloqueado;
 };
 
+int paginaCodex = 0;
+int paginaNotas = 0;
+
 vector<NotasTxt> notas = {
     {"INTRODUCCIÓN", "assets/codex/preuba.txt", true}
 };
@@ -153,10 +157,36 @@ Pantalla pantallaMenu() {
     return MENU;
 }
 
+string LeerNota(const string& ruta){
+
+    ifstream archivo(ruta);
+
+    if(!archivo){
+        cout << "error";
+    }
+
+    stringstream buff;
+    buff << archivo.rdbuf();
+    return buff.str();
+
+}
+
 // Secciones
 void Codex(Rectangle dstDiario){
     
     DrawText("Codex", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+    string textoC = LeerNota(codex[paginaCodex].texto);
+
+    Rectangle FlechaIzq = {0.0f, 0.0f, (float)texturaFlechaDiario.width, (float)texturaFlechaDiario.height};
+    Rectangle BIzq = {dstDiario.x + 10, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
+    DrawTexturePro(texturaFlechaDiario, FlechaIzq, BIzq, {0.0f,0.0f}, 0.0f, WHITE);
+    Rectangle FlechaDer = {0.0f, 0.0f, -(float)texturaFlechaDiario.width, (float)texturaFlechaDiario.height};
+    Rectangle BDer = {dstDiario.x + 10, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
+    DrawTexturePro(texturaFlechaDiario, FlechaDer, BDer, {0.0f,0.0f}, 0.0f, WHITE);
+
+    DrawText(textoC.c_str(), (int)dstDiario.x + 50, (int)dstDiario.y +120, 25, BLACK);
+
+    
 } 
 
 void Personajes(Rectangle dstDiario){
@@ -429,6 +459,7 @@ void CargarTexturas() {
     texturaDiario = LoadTexture("assets/images/Game/Diario.png");
     texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png");
     texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
+    texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.jpg");
 
     texturaz = LoadTexture("assets/images/Game/Izq.png");
     texturad = LoadTexture("assets/images/Game/Der.png");
