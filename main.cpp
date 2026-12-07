@@ -171,6 +171,8 @@ string LeerNota(const string& ruta){
 
 }
 
+string paginaTexto = to_string(paginaCodex + 1) + "/" + to_string(codex.size());
+
 // Secciones
 void Codex(Rectangle dstDiario){
     
@@ -186,7 +188,27 @@ void Codex(Rectangle dstDiario){
 
     DrawText(textoC.c_str(), (int)dstDiario.x + 50, (int)dstDiario.y +120, 25, BLACK);
 
-    
+    if(CheckCollisionPointRec(GetMousePosition(), BIzq)){
+
+        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            if(paginaCodex > 0){
+                paginaCodex--;
+            }
+        }
+    }
+
+    if(CheckCollisionPointRec(GetMousePosition(), BDer)){
+
+        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            if(paginaCodex < codex.size() - 1){
+                if(codex[paginaCodex + 1].desbloqueado){
+                    paginaCodex++;
+                }
+            }
+        }
+    }
+
+    DrawText(paginaTexto.c_str(), dstDiario.x + dstDiario.width - 150, dstDiario.y + dstDiario.height - 50, 25, BLACK);
 } 
 
 void Personajes(Rectangle dstDiario){
@@ -1016,6 +1038,8 @@ int main() {
     camara.rotation = 0.0f;
 
     while (!WindowShouldClose()) {
+
+        codex[1].desbloqueado = true;
     
         if (IsKeyPressed(KEY_F11)) {
             ToggleFullscreen();
