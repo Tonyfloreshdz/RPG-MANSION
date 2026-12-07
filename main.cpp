@@ -4,6 +4,9 @@
 #include <string>
 #include <cmath>
 
+#include <queue>
+#include <algorithm>
+
 #define PL_MPEG_IMPLEMENTATION
 #include "libs/pl_mpeg/pl_mpeg.h"
 
@@ -176,10 +179,22 @@ struct Enigma {
 // ACTUALIZADO: Cada mapa ahora controla su propia puerta y su enigma
 struct Mapa {
     vector<vector<int>> celdas; // 0=libre, 1=pared, 2=puerta, 6=enigma
-    vector<Puerta> puertas;
+    //vector<Puerta> puertas;
     bool puertaAbierta = true;
     Enigma enigma;
 };
+
+
+vector<vector<Puerta>> grafo;
+void puerta(int origen, Pos celda, int destino, Pos llegada){
+    Puerta p;
+    p.pos = celda;
+    p.mapaDestino = destino;
+    p.llegada = llegada;
+    grafo[origen].push_back(p);
+}
+
+
 
 bool mismaPosicion(Pos a, Pos b) {
     return (a.x == b.x && a.y == b.y);
@@ -238,30 +253,22 @@ bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocid
     return (posicionActual.x == objetivo.x && posicionActual.y == objetivo.y);
 }
 
-void agregarPuerta(int numeroMapa, Pos posicion, int mapaDestino, Pos llegada) {
-    Puerta puerta;
-    puerta.pos = posicion;
-    puerta.mapaDestino = mapaDestino;
-    puerta.llegada = llegada;
-    listaMapas[numeroMapa].puertas.push_back(puerta);
-}
-
 // Mapas
 void MapasJuego() {
     listaMapas.resize(3);
+    grafo.resize(3);//nodo por sala
 
     // MAPA 0: 10 filas x 10 columnas
     listaMapas[0].celdas = {
-        {5,1,1,3,1,1,3,1,1,4},
-        {5,0,0,0,0,0,0,0,0,4},
-        {5,0,1,1,0,0,1,0,0,4},
-        {5,0,0,0,6,0,1,0,0,4}, // <-- El '6' en (4, 3) es el pedestal del enigma
-        {5,0,1,0,0,0,0,0,0,2}, // puerta en columna 9, fila 4
-        {5,0,1,0,1,1,0,1,0,4},
-        {5,0,0,0,0,0,0,1,0,4},
-        {5,0,1,1,0,0,0,0,0,4},
-        {5,0,0,0,0,0,0,0,0,4},
-        {5,1,1,1,1,1,1,1,1,4}
+        {5,1,1,3,2,3,1,1,4},
+        {5,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,4},
+        {5,0,0,6,0,0,0,0,4}, // <-- El '6' en (4, 3) es el pedestal del enigma
+        {2,0,0,0,0,0,0,0,2}, // puerta en columna 9, fila 4
+        {5,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,4},
+        {5,1,1,1,2,1,1,1,4},
     };
 
     // CONEXION ENIGMA MAPA 0: Bloqueamos la puerta hasta resolverlo
@@ -275,11 +282,12 @@ void MapasJuego() {
 
     // MAPA 1: 5 filas x 20 columnas
     listaMapas[1].celdas = {
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
-        {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
-        {2,0,0,0,1,0,0,0,0,6,0,1,0,0,0,0,0,0,0,2}, // <-- El '6' en (9, 2) es el enigma
-        {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
+        {2,0,0,0,0,0,0,0,0,6,0,0,0,0,0,0,0,0,0,2}, // <-- El '6' en (9, 2) es el enigma
+        {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
 
     // CONEXION ENIGMA MAPA 1: Bloqueamos sus puertas hasta resolverlo
@@ -293,65 +301,20 @@ void MapasJuego() {
 
     // MAPA 2: 40 filas x 40 columnas
     listaMapas[2].celdas = {
-        {5,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,4},
-        {2,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,4},
-        {5,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,0,1,4},
-        {5,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,1,4},
-        {5,0,1,1,1,1,1,0,1,0,1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,0,1,4},
-        {5,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,1,4},
-        {5,0,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,4},
-        {5,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,1,4},
-        {5,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,4},
-        {5,0,1,0,1,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1,4},
-        {5,0,1,0,1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,4},
-        {5,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,4},
-        {5,1,1,0,1,0,1,1,1,1,1,1,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,1,1,0,1,4},
-        {5,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,1,0,1,4},
-        {5,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,0,1,4},
-        {5,0,1,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,4},
-        {5,0,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,4},
-        {5,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,0,1,0,1,4},
-        {5,0,1,0,1,0,1,1,1,0,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0,1,0,1,1,1,1,1,1,1,1,1,0,1,4},
-        {5,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,1,4},
-        {5,0,1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,4},
-        {5,0,1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,1,0,1,4},
-        {5,0,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,4},
-        {5,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,1,4},
-        {5,0,1,1,1,0,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,1,1,4},
-        {5,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,1,4},
-        {5,1,1,1,1,1,1,0,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,4},
-        {5,0,0,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,1,0,1,4},
-        {5,0,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,4},
-        {5,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,1,4},
-        {5,1,1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1,4},
-        {5,0,1,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,1,4},
-        {5,0,1,0,1,1,1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,4},
-        {5,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,0,1,0,1,4},
-        {5,0,1,1,1,0,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,4},
-        {5,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,0,1,4},
-        {5,1,1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,0,1,4},
-        {5,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,2},
-        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
-        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
+        {5,1,1,1,1,1,1,1,1,4},
+        {2,0,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,0,4},
+        {5,0,0,0,0,0,0,0,0,4},
+        {5,1,1,1,1,1,1,1,1,4},
     };
 
     // Conexiones de puertas entre mapas
-    Pos puertaMapa0 = {9, 4};
-    Pos llegadaEnMapa1 = {1, 2};
-    agregarPuerta(0, puertaMapa0, 1, llegadaEnMapa1);
-
-    Pos puertaMapa1 = {0, 2};
-    Pos llegadaEnMapa0 = {8, 4};
-    agregarPuerta(1, puertaMapa1, 0, llegadaEnMapa0);
-
-    Pos puertaMapa1_1 = {19, 2};
-    Pos llegadaEnMapa2 = {1, 1};
-    agregarPuerta(1, puertaMapa1_1, 2, llegadaEnMapa2);
-
-    Pos puertaMapa2 = {0, 1};
-    Pos llegadaEnMapa1_1 = {18, 2};
-    agregarPuerta(2, puertaMapa2, 1, llegadaEnMapa1_1);
-}
+    // Conexiones de puertas entre mapas (GRAFO)
+    puerta(0, {8, 4},  1, {1, 2});    // sala 0 -> sala 1
+    puerta(1, {0, 2},  0, {7, 4});    // sala 1 -> sala 0
+    puerta(1, {19, 2}, 2, {1, 1});    // sala 1 -> sala 2
+    puerta(2, {0, 1},  1, {18, 2});   // sala 2 -> sala 1
+} 
 
 // Dice si se puede pisar una celda
 bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
@@ -374,17 +337,11 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
     return true;
 }
 
-// Si el jugador esta sobre una puerta, cambia de mapa
 void revisarPuerta() {
-    Mapa& mapaDondeEstoy = listaMapas[mapaActual];
-
-    for (int indicePuerta = 0; indicePuerta < (int)mapaDondeEstoy.puertas.size(); indicePuerta++) {
-        Puerta puertaRevisada = mapaDondeEstoy.puertas[indicePuerta];
-
-        if (mismaPosicion(jugadorPos, puertaRevisada.pos)) {
-            mapaActual = puertaRevisada.mapaDestino;
-            jugadorPos = puertaRevisada.llegada;
-
+    for (const Puerta& p : grafo[mapaActual]) {
+        if (mismaPosicion(jugadorPos, p.pos)) {
+            mapaActual = p.mapaDestino;
+            jugadorPos = p.llegada;
             jugadorPixeles = celdaAPixeles(jugadorPos);
             jugadorMoviendose = false;
             return;
