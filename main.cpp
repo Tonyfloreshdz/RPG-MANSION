@@ -318,7 +318,7 @@ void Diario(float& animentrada){
     
 }
 
-void validarDiario(Rectangle idleDiario, bool hoverDiario){
+void validarDiario(){
 
     float tf = GetFrameTime();
     float anchoPantalla = (float)GetScreenWidth();
@@ -333,7 +333,7 @@ void validarDiario(Rectangle idleDiario, bool hoverDiario){
 
     Rectangle rectB = {posBx, posBy, anchoB, altoB};
     bool hoverB = CheckCollisionPointRec(mousepos, rectB);
-    float velB = 8.0f;
+    float velB = 5.0f;
 
     if(IsTextureValid(texturaFlechaBlanca)){
         Rectangle scF = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
@@ -935,7 +935,6 @@ int main() {
     SetExitKey(KEY_NULL);
 
     Pantalla PantallaActual = JUEGO;
-    Rectangle idleDiario = {20.0f, 20.0f, 250.0f, 42.0f};
 
     MapasJuego();
     jugadorPixeles = celdaAPixeles(jugadorPos);
@@ -944,9 +943,7 @@ int main() {
     camara.rotation = 0.0f;
 
     while (!WindowShouldClose()) {
-        Vector2 mousePos = GetMousePosition();
-        bool hoverDiario = CheckCollisionPointRec(mousePos, idleDiario);
-
+    
         if (IsKeyPressed(KEY_F11)) {
             ToggleFullscreen();
         }
@@ -975,7 +972,7 @@ int main() {
 
                 if (!pausado) {
                     mapa();
-                    validarDiario(idleDiario, hoverDiario);
+                    validarDiario();
 
                 } else {
                     dibujarEscena();
