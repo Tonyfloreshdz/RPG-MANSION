@@ -26,6 +26,8 @@ int frameJugador = 0; // caminata
 float tiempoFrame = 0.0f;
 
 Sound sonidoPuerta;
+Sound sonidoCorrer;
+Sound sonidoCaminar;
 Music musicaFondo;
 
 Texture2D texturaJugador;
@@ -158,13 +160,20 @@ void CargarTexturas() {
 
 void CargarSonidos() {
     sonidoPuerta = LoadSound("assets/sounds/Door.mp3");
+    sonidoCorrer = LoadSound("assets/sounds/run.mp3");
+    sonidoCaminar = LoadSound("assets/sounds/Walk.mp3");
 
-    SetSoundVolume(sonidoPuerta, 1.0f);
+    SetSoundVolume(sonidoPuerta, 0.5f);
+    SetSoundVolume(sonidoCorrer, 0.5f);
+    SetSoundVolume(sonidoCaminar, 0.4f);
 }
 
 void LiberarSonidos() {
     UnloadSound(sonidoPuerta);
+    UnloadSound(sonidoCorrer);
+    UnloadSound(sonidoCaminar);
 }
+
 //-----------------------
 //   MAPA, ENIGMAS Y JUGADOR
 //-----------------------
@@ -516,12 +525,19 @@ void moverJugador() {
             direccionJugador = DERECHA;
             MovAnimacion = true;
         }
-
-        if (MovAnimacion == true){
-            // CONEXION: Ahora consulta si la puerta de ESTE mapa está abierta
+        if(MovAnimacion == true){
             if (esTransitable(mapaDondeEstoy, posicionNueva, mapaDondeEstoy.puertaAbierta)) {
                 jugadorPos = posicionNueva;
                 jugadorMoviendose = true;
+            }
+            if(jugadorMoviendose == true){
+                // Sonido de pasos: correr o caminar
+                bool corriendo = IsKeyDown(KEY_LEFT_SHIFT) || GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_TRIGGER) > 0.0f;
+                if (corriendo) {
+                    PlaySound(sonidoCorrer);
+                } else {
+                    PlaySound(sonidoCaminar);
+                }
             }
         }
     }
@@ -535,7 +551,6 @@ void moverJugador() {
         }
 
         bool llego = moverHaciaObjetivo(jugadorPixeles, objetivo, velocidadActual);
-
         if (llego) {
             jugadorMoviendose = false;
             revisarPuerta();
