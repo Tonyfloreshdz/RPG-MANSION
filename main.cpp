@@ -86,7 +86,8 @@ struct CodexNotas{
 };
 
 vector<CodexNotas> codex = {
-    {"INTRODUCCIÓN", "assets/codex/prueba.txt", true}
+    {"INTRODUCCIÓN", "assets/codex/prueba.txt", true},
+    {"NOTA 1", "assets/codex/nota1.txt", true}
 };
 
 // Inventario
@@ -175,17 +176,17 @@ string LeerNota(const string& ruta){
 void Codex(Rectangle dstDiario){
     
     DrawText("Codex", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
-    Drawtext(codex[paginaCodex].tituloC.c_str(), (int)dstDiario.x + 100, (int)dstDiario.y + 90, 30, DARKBLUE);
+    DrawText(codex[paginaCodex].tituloC.c_str(), (int)dstDiario.x + 100, (int)dstDiario.y + 90, 30, DARKBLUE);
     string textoC = LeerNota(codex[paginaCodex].texto);
-    Rectangle areatexto = {dstDiario.x + 120, dstDiario.y + 140, dstDiario.width - 240, dstDiario.height -220};
     Rectangle FlechaIzq = {0.0f, 0.0f, (float)texturaFlechaDiario.width, (float)texturaFlechaDiario.height};
     Rectangle BIzq = {dstDiario.x + 10, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
-    DrawTexturePro(texturaFlechaDiario, FlechaIzq, BIzq, {0.0f,0.0f}, 0.0f, WHITE);
     Rectangle FlechaDer = {0.0f, 0.0f, -(float)texturaFlechaDiario.width, (float)texturaFlechaDiario.height};
     Rectangle BDer = {dstDiario.x + dstDiario.width - 90, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
-    DrawTexturePro(texturaFlechaDiario, FlechaDer, BDer, {0.0f,0.0f}, 0.0f, WHITE);
-
-    DrawTextRec(GetFontDefault(), textoC.c_str(), areatexto, 25, 2, true, BLACK);
+    //DrawTexturePro(texturaFlechaDiario, FlechaIzq, BIzq, {0.0f,0.0f}, 0.0f, WHITE);
+    //DrawTexturePro(texturaFlechaDiario, FlechaDer, BDer, {0.0f,0.0f}, 0.0f, WHITE);
+    DrawRectangleRec(BIzq, RED);
+    DrawRectangleRec(BDer, RED);
+    DrawText(textoC.c_str(), (int)(dstDiario.x + 120), (int)(dstDiario.y + 140), 25, BLACK);
 
     if(CheckCollisionPointRec(GetMousePosition(), BIzq)){
 
@@ -208,7 +209,7 @@ void Codex(Rectangle dstDiario){
     }
 
     string paginaTexto = to_string(paginaCodex + 1) + "/" + to_string(codex.size());
-    DrawText(paginaTexto.c_str(), dstDiario.x + dstDiario.width - 150, dstDiario.y + dstDiario.height - 50, 25, BLACK);
+    DrawText(paginaTexto.c_str(), (int)dstDiario.x + dstDiario.width - 150, (int)dstDiario.y + dstDiario.height - 50, 25, BLACK);
 } 
 
 void Personajes(Rectangle dstDiario){
@@ -1040,6 +1041,7 @@ int main() {
     while (!WindowShouldClose()) {
 
         codex[0].desbloqueado = true;
+        codex[1].desbloqueado = true;
     
         if (IsKeyPressed(KEY_F11)) {
             ToggleFullscreen();
