@@ -45,9 +45,22 @@ Texture2D D3;
 
 Texture2D Col;
 
+Texture2D Hrt_empty;
+Texture2D Hrt_full;
+Texture2D Hrt_half;
+
 Texture2D DOWN1, DOWN2, DOWN3, DOWN4, DOWN5, DOWN6;// Abajo
 Texture2D LF1, LF2, LF3, LF4, LF5, LF6;// Derecha e Izquierda
 Texture2D UP1, UP2, UP3, UP4, UP5, UP6;// Arriba
+
+Texture2D spikes_0;
+Texture2D spikes_1;
+Texture2D spikes_2;
+Texture2D spikes_3;
+
+class trampa{   
+    
+};
 
 // OPCIONES
 enum Pantalla {
@@ -72,10 +85,10 @@ enum Direccion {
 struct JUGADOR {
     int x;
     int y;
-    int vida;
-    int vidaMax;
+    float vida;
+    float vidaMax;
 };
-JUGADOR jugador = {1, 1, 3, 3};
+JUGADOR jugador = {1, 1, 3.0f, 3.0f};
 Direccion direccionJugador = NINGUNA;
 
 // PANTALLA DE CARGA
@@ -158,6 +171,15 @@ void CargarTexturas() {
     D3 = LoadTexture("assets/images/Game/D3.png");
 
     Col = LoadTexture("assets/images/Game/Col.png");
+
+    Hrt_empty = LoadTexture("assets/images/Game/hrt_empty.png");
+    Hrt_full = LoadTexture("assets/images/Game/hrt_full.png");
+    Hrt_half = LoadTexture("assets/images/Game/hrt_half.png");
+
+    spikes_0 = LoadTexture("assets/images/Game/spikes_0.png");
+    spikes_1 = LoadTexture("assets/images/Game/spikes_1.png");
+    spikes_2 = LoadTexture("assets/images/Game/spikes_2.png");
+    spikes_3 = LoadTexture("assets/images/Game/spikes_3.png");
 }
 
 void CargarSonidos() {
@@ -483,18 +505,18 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
 }
 
 // ---------------------
-// VIDA (van antes de revisarPuerta porque esta usa Curar)
+// vida (van antes de revisarPuerta porque usa Curar)
 // ---------------------
-void QuitarVida(int cantidad){
+void QuitarVida(float cantidad){
     if(invulnerable > 0.0f) return; // esta protegido
     jugador.vida -= cantidad;
     invulnerable = 1.5f;            // segundos de invulnerabilidad
 
-    if(jugador.vida < 0) jugador.vida = 0;
+    if(jugador.vida < 0.0) jugador.vida = 0.0;
     listaMapas[mapaActual].danoEnSala++;
 }
 
-void Curar(int cantidad){
+void Curar(float cantidad){
     jugador.vida += cantidad;
     if(jugador.vida > jugador.vidaMax) jugador.vida = jugador.vidaMax;
 }
@@ -750,12 +772,12 @@ void Capasjuego(){
     };
 }
 
-// Reinicia toda la partida (va despues de MapasJuego y Capasjuego)
+// Reinicia toda la partida 
 void GameOver(){
     jugador.vida = jugador.vidaMax;
     invulnerable = 0.0f;
 
-    MapasJuego();           // recrea mapas, enigmas y puertas
+    MapasJuego();           
     Capasjuego();           // recrea las capas (si no, se pierden)
     mapaActual = 0;
     listaMapas[0].visitada = true;
@@ -905,22 +927,16 @@ void dibujarNombreSala() {
 // ---------------------
 // HUD DE VIDA
 // ---------------------
-void dibujarCorazon(int x, int y, int tam, Color color) {
-    float r = tam / 4.0f;
-    DrawCircle(x + r, y + r, r, color);
-    DrawCircle(x + 3 * r, y + r, r, color);
-    DrawTriangle(
-        {(float)x, (float)(y + r * 1.3f)},
-        {(float)(x + tam / 2.0f), (float)(y + tam)},
-        {(float)(x + tam), (float)(y + r * 1.3f)},
-        color
-    );
-}
 
-void dibujarVida() {
-    for (int i = 0; i < jugador.vidaMax; i++) {
-        Color c = (i < jugador.vida) ? RED : DARKGRAY;
-        dibujarCorazon(20 + i * 50, 20, 40, c);
+void Vida(){
+    float escala = 5.0f;
+    for(int i = 0; i < jugador.vidaMax; i++){
+        float restante = jugador.vida -i;
+        Texture2D tex = Hrt_empty;
+        if(restante >= 1.0f) tex = Hrt_full;
+        else if(restante >= 0.5f) tex = Hrt_half;
+
+        DrawTextureEx(tex, {20 + i * tex.width * escala, 20}, 0.0f, escala, WHITE);
     }
 }
 
@@ -935,7 +951,7 @@ void mapa() {
     dibujarEscena();
     dibujarUIEnigma();
     dibujarOscuridad();
-    dibujarVida();          // despues de la oscuridad para que los corazones siempre se vean
+    Vida();         
     dibujarNombreSala();
 }
 
