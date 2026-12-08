@@ -29,6 +29,8 @@ Sound sonidoPuerta;
 Sound sonidoCorrer;
 Sound sonidoCaminar;
 Music musicaFondo;
+Sound sonidoSpikes;
+Sound sonidorobloc;
 
 Texture2D texturaJugador;
 
@@ -57,10 +59,6 @@ Texture2D spikes_0;
 Texture2D spikes_1;
 Texture2D spikes_2;
 Texture2D spikes_3;
-
-class trampa{   
-    
-};
 
 // OPCIONES
 enum Pantalla {
@@ -186,16 +184,22 @@ void CargarSonidos() {
     sonidoPuerta = LoadSound("assets/sounds/Door.mp3");
     sonidoCorrer = LoadSound("assets/sounds/run.mp3");
     sonidoCaminar = LoadSound("assets/sounds/Walk.mp3");
+    sonidoSpikes = LoadSound("assets/sounds/spikes.mp3");
+    sonidorobloc = LoadSound("assets/sounds/damage.mp3");
 
     SetSoundVolume(sonidoPuerta, 0.5f);
     SetSoundVolume(sonidoCorrer, 0.5f);
     SetSoundVolume(sonidoCaminar, 0.4f);
+    SetSoundVolume(sonidoSpikes, 0.8f);
+    SetSoundVolume(sonidorobloc, 1.0f);
 }
 
 void LiberarSonidos() {
     UnloadSound(sonidoPuerta);
     UnloadSound(sonidoCorrer);
     UnloadSound(sonidoCaminar);
+    UnloadSound(sonidoSpikes);
+    UnloadSound(sonidorobloc);
 }
 
 //-----------------------
@@ -233,7 +237,7 @@ struct Enigma {
 // Cada mapa controla su propia puerta, su enigma y su control de daño
 struct Mapa {
     string nombre;
-    vector<vector<int>> celdas; // 0=libre, 1=pared, 2=puerta, 6=enigma
+    vector<vector<int>> celdas; // 0=libre, 1=pared, 2=puerta, 6=enigma, 14=trampa
     vector<vector<int>> capa2;
     bool puertaAbierta = true;
     Enigma enigma;
@@ -511,6 +515,7 @@ void QuitarVida(float cantidad){
     if(invulnerable > 0.0f) return; // esta protegido
     jugador.vida -= cantidad;
     invulnerable = 1.5f;            // segundos de invulnerabilidad
+    PlaySound(sonidorobloc);
 
     if(jugador.vida < 0.0) jugador.vida = 0.0;
     listaMapas[mapaActual].danoEnSala++;
@@ -851,7 +856,7 @@ void dibujarJugador() {
         alto * 2.5f
     };
 
-    DrawTexturePro(textura, origen, destino, {0, 0}, 0.0f, WHITE);
+    DrawTexturePro(textura, origen, destino, {0, 0}, 0.0f, (invulnerable > 0.5f) ? RED : WHITE);
 }
 
 void dibujarOscuridad() {
@@ -977,7 +982,7 @@ int main() {
     camara.rotation = 0.0f;
 
     //Audio
-    musicaFondo = LoadMusicStream("assets/sounds/1.mp3");
+    musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
     musicaFondo.looping = true;
     SetMusicVolume(musicaFondo, 0.5f);
     PlayMusicStream(musicaFondo);
