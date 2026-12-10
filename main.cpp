@@ -10,7 +10,7 @@
 #include <queue>
 #include <algorithm>
 #define PL_MPEG_IMPLEMENTATION
-//#include "libs/pl_mpeg/pl_mpeg.h"
+#include "libs/pl_mpeg/pl_mpeg.h"
 using namespace std;
 
 
@@ -103,6 +103,42 @@ struct NotasTxt{
     string texto;
     bool desbloqueado;
 };
+struct TablaHash {
+    vector<Puerta> cubetas[10];   // 10 cubetas, cada una guarda una lista de puertas
+};
+
+
+
+//========= CLASES ==========
+    // Trampas (clase base)
+class Trampas{
+    protected:
+        Pos pos_T;
+        float dano_T;
+        int frameactual_T;
+        float tiempoframe_T;
+        float duracionframe_T;
+        vector<Texture2D> frames_T;
+    public:
+        Trampas(Pos, float, int, float, float, vector<Texture2D>);
+        virtual ~Trampas() {};
+        void ActualizarAnimacion();
+        virtual bool Activado() const;
+        float Getdano() const { return dano_T; }
+        Texture2D GetTextura() const { return frames_T[frameactual_T]; }
+        Pos GetPos() const { return pos_T; }
+};
+
+    // Pinchos (hereda de Trampas): hacen dano solo cuando salen (frame 3)
+class Pinchos : public Trampas{
+    public:
+        Pinchos(vector<Texture2D> fr)
+            : Trampas(Pos{0, 0}, 1.5f, 0, 0.0f, 0.4f, fr){}
+
+        bool Activado() const override{
+            return frameactual_T >= 3;
+        }
+};
 
 
 
@@ -128,10 +164,12 @@ int frameJugador = 0;
 float tiempoFrame = 0.0f;
     // Mundo
 vector<Mapa> listaMapas;
-vector<vector<Puerta>> grafo;   
-vector<int> historialSalas;      
+vector<TablaHash> grafo;        // antes: vector<vector<Puerta>>
+vector<int> historialSalas;
 int mapaActual = 0;
 int salaAnterior = -1;
+    // Trampas (se inicializan con sus texturas en main)
+Pinchos trampaPinchos(vector<Texture2D>{});
     // Enigmas
 bool mostrandoEnigma = false;
 string mensajeFeedback = "";
@@ -170,6 +208,11 @@ void Capasjuego();
 void puerta(int origen, Pos celda, int destino, Pos llegada);
 bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta);
 void revisarPuerta();
+    // Mapas y grafo
+int funcionHash(Pos p);
+void hashInsertar(TablaHash& tabla, Puerta p);
+bool hashBuscar(TablaHash& tabla, Pos pos, Puerta& resultado);
+void revisarTrampas();
     // Jugador
 bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocidad);
 void moverJugador();
@@ -233,6 +276,8 @@ Texture2D texturaFlechaRoja;
 Texture2D texturaFlechaDiario;
 Texture2D texturaCursor;
 
+Texture2D Pdr;
+Texture2D Piz;
 Texture2D D1;
 Texture2D D2;
 Texture2D D3;
@@ -275,9 +320,11 @@ int main() {
     camara.zoom = 1.0f;
     camara.rotation = 0.0f;
 
+    //Trampas (despues de CargarTexturas)
+    trampaPinchos = Pinchos(vector<Texture2D>{spikes_0, spikes_1, spikes_2, spikes_3});
+
     //Audio
-    //musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
-    musicaFondo = LoadMusicStream("assets/sounds/ajio.mp3");
+    musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
     musicaFondo.looping = true;
     SetMusicVolume(musicaFondo, 0.5f);
     PlayMusicStream(musicaFondo);
@@ -384,6 +431,9 @@ void CargarTexturas() {
     texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.jpg");
     texturaCursor = LoadTexture("assets/images/Game/cursor.png");
 
+    Piz = LoadTexture("assets/images/Game/PI.png");
+    Pdr = LoadTexture("assets/images/Game/PD.png");
+
     texturaz = LoadTexture("assets/images/Game/Izq.png");
     texturad = LoadTexture("assets/images/Game/Der.png");
     texturaPlay = LoadTexture("assets/images/Menu/play.png");
@@ -473,10 +523,10 @@ void MapasJuego() {
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
         { 5, 0, 0, 6, 0, 0, 0, 0, 4}, // <-- El '6' en (3, 3) es el pedestal del enigma
-        { 2, 0, 0, 0, 0, 0, 0, 0, 2},
+        {11, 0, 0, 0, 0, 0, 0, 0,13},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
-        { 5, 0, 0, 0, 0, 0, 0, 0, 4},
+        { 5, 0, 0, 0,14, 0, 0, 0, 4}, // <-- El '14' en (4, 7) es la trampa de pinchos
         { 5, 1, 1, 1, 1, 1, 1, 1, 4},
     };
 
@@ -493,7 +543,7 @@ void MapasJuego() {
     listaMapas[1].celdas = {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
         {5,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,4},
-        {2,0,0,0,0,0,0,0,0,6,0,0,0,0,0,0,0,0,0,2}, // <-- El '6' en (9, 2) es el enigma
+        {11,0,0,0,0,0,0,0,0,6,0,0,0,0,0,0,0,0,0,13}, // <-- El '6' en (9, 2) es el enigma
         {5,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
@@ -514,7 +564,7 @@ void MapasJuego() {
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
-        {2,0,0,0,0,0,0,0,0,0,4},
+        {11,0,0,0,0,0,0,0,0,0,13},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
@@ -526,7 +576,7 @@ void MapasJuego() {
         {5,1,1,1,8,1,1,1,8,1,1,1,8,1,1,1,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
-        {2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2},
+        {11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
@@ -652,7 +702,7 @@ void puerta(int origen, Pos celda, int destino, Pos llegada){
     p.pos = celda;
     p.mapaDestino = destino;
     p.llegada = llegada;
-    grafo[origen].push_back(p);
+    hashInsertar(grafo[origen], p);
 }
 
 // Dice si se puede pisar una celda
@@ -670,15 +720,13 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
         valorCelda == 4 || valorCelda == 5 || valorCelda == 12) {
         return false;
     }
-    if ((valorCelda == 2 || valorCelda == 8) && puertaAbierta == false) { // 2 = puerta cerrada
+    if ((valorCelda == 2 || valorCelda == 8 ||
+        valorCelda == 13 || valorCelda == 14) && puertaAbierta == false) { // 2 = puerta cerrada
         return false;
     }
     return true;
 }
 
-// ---------------------
-// vida (van antes de revisarPuerta porque usa Curar)
-// ---------------------
 void QuitarVida(float cantidad){
     if(invulnerable > 0.0f) return; // esta protegido
     jugador.vida -= cantidad;
@@ -696,24 +744,71 @@ void Curar(float cantidad){
 
 // Si el jugador esta sobre una puerta, cambia de mapa
 void revisarPuerta() {
-    for (const Puerta& p : grafo[mapaActual]) {
-        if (mismaPosicion(jugadorPos, p.pos)) {
-            // Curacion: sales sin dano y la sala a la que vas es nueva
-            Mapa& salaQueDejo = listaMapas[mapaActual];
-            Mapa& salaDestino = listaMapas[p.mapaDestino];
-            if (salaQueDejo.danoEnSala == 0 && !salaDestino.visitada) {
-                Curar(1);
-            }
-            salaDestino.visitada = true;
-            salaDestino.danoEnSala = 0; // cada visita empieza en dano 0
+    Puerta p;
+    if(!hashBuscar(grafo[mapaActual], jugadorPos, p)) return;
+    // Curacion: sales sin dano y la sala a la que vas es nueva
+    Mapa& salaQueDejo = listaMapas[mapaActual];
+    Mapa& salaDestino = listaMapas[p.mapaDestino];
+    if (salaQueDejo.danoEnSala == 0 && !salaDestino.visitada) {
+        Curar(1);
+    }
+    salaDestino.visitada = true;
+    salaDestino.danoEnSala = 0; // cada visita empieza en dano 0
 
-            PlaySound(sonidoPuerta);
-            mapaActual = p.mapaDestino;
-            jugadorPos = p.llegada;
-            jugadorPixeles = celdaAPixeles(jugadorPos);
-            jugadorMoviendose = false;
-            return;
+    PlaySound(sonidoPuerta);
+    mapaActual = p.mapaDestino;
+    jugadorPos = p.llegada;
+    jugadorPixeles = celdaAPixeles(jugadorPos);
+    jugadorMoviendose = false;
+    return;
+}
+// Convierte la posicion en un numero de cubeta (0 a 9)
+int funcionHash(Pos p) {
+    return (p.x + p.y) % 10;
+}
+// Guarda la puerta en su cubeta
+void hashInsertar(TablaHash& tabla, Puerta p) {
+    int cubeta = funcionHash(p.pos);
+    tabla.cubetas[cubeta].push_back(p);
+}
+// Busca una puerta en esa posicion. Devuelve true si la encontro
+bool hashBuscar(TablaHash& tabla, Pos pos, Puerta& resultado) {
+    int cubeta = funcionHash(pos);
+    for (int i = 0; i < (int)tabla.cubetas[cubeta].size(); i++) {
+        if (mismaPosicion(tabla.cubetas[cubeta][i].pos, pos)) {
+            resultado = tabla.cubetas[cubeta][i];
+            return true;
         }
+    }
+    return false;
+}
+
+
+
+    //TRAMPAS
+Trampas::Trampas(Pos pos_T, float dano_T, int frm_act_T, float tmp_frm_T, float duracion_T, vector<Texture2D> fr_T){
+    this -> pos_T = pos_T, this -> dano_T = dano_T, this -> frameactual_T = frm_act_T, this -> tiempoframe_T = tmp_frm_T,
+    this -> duracionframe_T = duracion_T, this -> frames_T = fr_T;
+}
+
+void Trampas::ActualizarAnimacion(){
+    tiempoframe_T += GetFrameTime();
+    if(tiempoframe_T >= duracionframe_T){
+        tiempoframe_T = 0.0f;
+        frameactual_T = (frameactual_T + 1) % int(frames_T.size()); //se usa para volver a 0 al final
+    }
+};
+
+bool Trampas::Activado() const{
+    return true;
+};
+
+// Anima los pinchos y lastima al jugador si esta quieto sobre una celda 14 con los pinchos fuera
+void revisarTrampas(){
+    trampaPinchos.ActualizarAnimacion();
+    if(!jugadorMoviendose && listaMapas[mapaActual].celdas[jugadorPos.y][jugadorPos.x] == 14
+    && trampaPinchos.Activado()){
+        QuitarVida(trampaPinchos.Getdano());
     }
 }
 
@@ -848,14 +943,13 @@ void manejarEnigma() {
                 mensajeFeedback = "¡Enigma resuelto! La puerta se ha abierto.";
                 tiempoFeedback = 3.0f;
             } else {
-                mensajeFeedback = "Respuesta incorrecta. Intenta de nuevo.";
+                mensajeFeedback = "Respuesta incorrecta. Pierdes 1 vida.";
                 tiempoFeedback = 2.0f;
+                QuitarVida(1);
             }                
             mensajeFeedback = "Respuesta incorrecta. Pierdes 1 vida.";
             tiempoFeedback = 2.0f;
             invulnerable = 0.0f;   // para que cada error cuente
-            QuitarVida(1);
-            
         }
     }
 }
@@ -926,6 +1020,12 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (
                 textura = Col;
             } else if (valorCelda == 12) {
                 textura = texturaPiso;
+            } else if (valorCelda == 13) { //Puerta iz
+                textura = Piz;
+            } else if (valorCelda == 11) { //Puerta der
+                textura = Pdr;
+            } else if (valorCelda == 14) {
+                textura = trampaPinchos.GetTextura();   //Pinchos animados
             }
 
             Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
@@ -1001,9 +1101,12 @@ void dibujarJugador() {
         origen.width = -ancho;
     }
 
+    float ajusteX = 0.0f;    // positivo = mueve a la derecha, negativo = a la izquierda
+    float ajusteY = -25.0f;    // positivo = mueve hacia abajo, negativo = hacia arriba
+
     Rectangle destino = {
-        posicionDibujo.x,
-        posicionDibujo.y,
+        posicionDibujo.x + (tamanoCelda - ancho * 2.5f) / 2.0f + ajusteX,
+        posicionDibujo.y + (tamanoCelda - alto * 2.5f) / 2.0f + ajusteY,
         ancho * 2.5f,
         alto * 2.5f
     };
@@ -1484,6 +1587,7 @@ void mapa() {
     dibujarOscuridad();
     Vida();         
     dibujarNombreSala();
+    revisarTrampas();
     validarDiario();
 }
 
