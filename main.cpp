@@ -103,6 +103,9 @@ struct NotasTxt{
     string texto;
     bool desbloqueado;
 };
+struct TablaHash {
+    vector<Puerta> cubetas[10];   // 10 cubetas, cada una guarda una lista de puertas
+};
 
 
 
@@ -128,8 +131,8 @@ int frameJugador = 0;
 float tiempoFrame = 0.0f;
     // Mundo
 vector<Mapa> listaMapas;
-vector<vector<Puerta>> grafo;   
-vector<int> historialSalas;      
+vector<TablaHash> grafo;        // antes: vector<vector<Puerta>>
+vector<int> historialSalas;
 int mapaActual = 0;
 int salaAnterior = -1;
     // Enigmas
@@ -170,6 +173,10 @@ void Capasjuego();
 void puerta(int origen, Pos celda, int destino, Pos llegada);
 bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta);
 void revisarPuerta();
+    // Mapas y grafo
+int funcionHash(Pos p);
+void hashInsertar(TablaHash& tabla, Puerta p);
+bool hashBuscar(TablaHash& tabla, Pos pos, Puerta& resultado);
     // Jugador
 bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocidad);
 void moverJugador();
@@ -640,7 +647,7 @@ void puerta(int origen, Pos celda, int destino, Pos llegada){
     p.pos = celda;
     p.mapaDestino = destino;
     p.llegada = llegada;
-    grafo[origen].push_back(p);
+    hashInsertar(grafo[origen], p);
 }
 
 // Dice si se puede pisar una celda
@@ -664,9 +671,6 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
     return true;
 }
 
-// ---------------------
-// vida (van antes de revisarPuerta porque usa Curar)
-// ---------------------
 void QuitarVida(float cantidad){
     if(invulnerable > 0.0f) return; // esta protegido
     jugador.vida -= cantidad;
@@ -684,25 +688,43 @@ void Curar(float cantidad){
 
 // Si el jugador esta sobre una puerta, cambia de mapa
 void revisarPuerta() {
-    for (const Puerta& p : grafo[mapaActual]) {
-        if (mismaPosicion(jugadorPos, p.pos)) {
-            // Curacion: sales sin dano y la sala a la que vas es nueva
-            Mapa& salaQueDejo = listaMapas[mapaActual];
-            Mapa& salaDestino = listaMapas[p.mapaDestino];
-            if (salaQueDejo.danoEnSala == 0 && !salaDestino.visitada) {
-                Curar(1);
-            }
-            salaDestino.visitada = true;
-            salaDestino.danoEnSala = 0; // cada visita empieza en dano 0
+    Puerta p;
+    if(!hashBuscar(grafo[mapaActual], jugadorPos, p)) return;
+    // Curacion: sales sin dano y la sala a la que vas es nueva
+    Mapa& salaQueDejo = listaMapas[mapaActual];
+    Mapa& salaDestino = listaMapas[p.mapaDestino];
+    if (salaQueDejo.danoEnSala == 0 && !salaDestino.visitada) {
+        Curar(1);
+    }
+    salaDestino.visitada = true;
+    salaDestino.danoEnSala = 0; // cada visita empieza en dano 0
 
-            PlaySound(sonidoPuerta);
-            mapaActual = p.mapaDestino;
-            jugadorPos = p.llegada;
-            jugadorPixeles = celdaAPixeles(jugadorPos);
-            jugadorMoviendose = false;
-            return;
+    PlaySound(sonidoPuerta);
+    mapaActual = p.mapaDestino;
+    jugadorPos = p.llegada;
+    jugadorPixeles = celdaAPixeles(jugadorPos);
+    jugadorMoviendose = false;
+    return;
+}
+// Convierte la posicion en un numero de cubeta (0 a 9)
+int funcionHash(Pos p) {
+    return (p.x + p.y) % 10;
+}
+// Guarda la puerta en su cubeta
+void hashInsertar(TablaHash& tabla, Puerta p) {
+    int cubeta = funcionHash(p.pos);
+    tabla.cubetas[cubeta].push_back(p);
+}
+// Busca una puerta en esa posicion. Devuelve true si la encontro
+bool hashBuscar(TablaHash& tabla, Pos pos, Puerta& resultado) {
+    int cubeta = funcionHash(pos);
+    for (int i = 0; i < (int)tabla.cubetas[cubeta].size(); i++) {
+        if (mismaPosicion(tabla.cubetas[cubeta][i].pos, pos)) {
+            resultado = tabla.cubetas[cubeta][i];
+            return true;
         }
     }
+    return false;
 }
 
 
@@ -838,12 +860,11 @@ void manejarEnigma() {
             } else {
                 mensajeFeedback = "Respuesta incorrecta. Intenta de nuevo.";
                 tiempoFeedback = 2.0f;
+                QuitarVida(1);
             }                
             mensajeFeedback = "Respuesta incorrecta. Pierdes 1 vida.";
             tiempoFeedback = 2.0f;
             invulnerable = 0.0f;   // para que cada error cuente
-            QuitarVida(1);
-            
         }
     }
 }
