@@ -827,7 +827,7 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
         return false;
     }
     if ((valorCelda == 2 || valorCelda == 8 ||
-        valorCelda == 13 || valorCelda == 14) && puertaAbierta == false) { // 2 = puerta cerrada
+        valorCelda == 13 || valorCelda == 11) && puertaAbierta == false) { // 2 = puerta cerrada
         return false;
     }
     return true;
