@@ -97,6 +97,13 @@ struct items{
     int prioridad;
 };
 
+struct objetoMapa{
+    items objeto;
+    int mapa;
+    Pos posicion;
+    bool recogido;
+};
+
 struct NotasTxt{
     string titulo;
     string texto;
@@ -105,8 +112,6 @@ struct NotasTxt{
 struct TablaHash {
     vector<Puerta> cubetas[10];   // 10 cubetas, cada una guarda una lista de puertas
 };
-
-
 
 //========= CLASES ==========
     // Trampas (clase base)
@@ -179,6 +184,7 @@ float animFlecha[4] = {1.0f, 0.0f, 0.0f, 0.0f};
 float animCerrar = 0.0f;
 int paginaCodex = 0;
 int paginaNotas = 0;
+vector<objetoMapa> objetosMapa;
 vector<CodexNotas> codex = {
     {"INTRODUCCIÓN", "assets/codex/prueba.txt", true},
     {"NOTA 1", "assets/codex/nota1.txt", true}
@@ -220,6 +226,8 @@ void dibujarUIEnigma();
     // Dibujo
 void dibujarMapa(const vector<vector<int>>& matriz);
 void dibujarJugador();
+void dibujarObjetos();
+void InicializarObjetos();
 void dibujarOscuridad();
 void dibujarEscena();
     // HUD
@@ -291,7 +299,10 @@ Texture2D spikes_1;
 Texture2D spikes_2;
 Texture2D spikes_3;
 
-
+items llaveC;
+items llaveD;
+items llaveT;
+items llaveP;
 
 int main() {
 
@@ -309,6 +320,8 @@ int main() {
 
     MapasJuego();
     Capasjuego();
+    InicializarObjetos();
+
     listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
 
@@ -390,9 +403,6 @@ int main() {
     return 0;
 }
 
-
-
-
     //UTILIDAD
 bool mismaPosicion(Pos a, Pos b) {
     return (a.x == b.x && a.y == b.y);
@@ -411,8 +421,6 @@ Vector2 celdaAPixeles(Pos celda) {
     pixeles.y = (float)(celda.y * tamanoCelda);
     return pixeles;
 }
-
-
 
     //RECURSOS
 void CargarTexturas() {
@@ -469,6 +477,12 @@ void CargarTexturas() {
     spikes_1 = LoadTexture("assets/images/Game/spikes_1.png");
     spikes_2 = LoadTexture("assets/images/Game/spikes_2.png");
     spikes_3 = LoadTexture("assets/images/Game/spikes_3.png");
+
+    llaveC = {"Llave corazón", "Una llave en forma de corazón", LoadTexture("assets/images/Game/llave1.png"), 100};
+    llaveD = {"Llave diamante", "Una llave en forma de diamante", LoadTexture("assets/images/Game/llave2.png"), 100};
+    llaveT = {"llave trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 100};
+    llaveP = {"llave pico", "Una llave en forma de pico", LoadTexture("assets/images/Game/llave4.png"), 100};
+
 }
 
 void CargarSonidos() {
@@ -1144,6 +1158,7 @@ void dibujarEscena() {
 
     BeginMode2D(camara);
         dibujarMapa(listaMapas[mapaActual].celdas);   // capa de abajo
+        dibujarObjetos();
         dibujarMapa(listaMapas[mapaActual].capa2);    // capa de encima
         dibujarJugador();
     EndMode2D();
@@ -1268,11 +1283,32 @@ void Personajes(Rectangle dstDiario){
 vector<items>InventarioFuera;
 vector<items>InventarioDentro;
 
-items llaveC{"Llave corazón", "Una llave en forma de corazón", LoadTexture("assets/images/game/items/llave1.png"), 100};
-items llaveD{"Llave diamante", "Una llave en forma de diamante", LoadTexture("assets/images/game/items/llave2.png"), 100};
-items llaveT{"llave trevol", "Una llave en forma de trevol", LoadTexture("assets/images/game/items/llave3.png"), 100};
-items llaveP{"llave pico", "Una llave en forma de pico", LoadTexture("assets/images/game/items/llave4.png"), 100};
+void dibujarObjetos(){
+    for(auto& obj : objetosMapa){
+        if(obj.recogido) continue;
+        if(obj.mapa != mapaActual) continue;
 
+        Rectangle src = {(float)obj.objeto.icono.width, (float)obj.objeto.icono.height};
+        Rectangle dst = {(float)obj.posicion.x * tamanoCelda + 10, (float)obj.posicion.y * tamanoCelda +10, 60, 60};
+        DrawTexturePro(obj.objeto.icono, src, dst, {0,0}, 0, WHITE);
+    }
+}
+
+void InicializarObjetos(){
+    objetosMapa.push_back({
+        llaveC, 2, {5,3}, false
+    });
+    objetosMapa.push_back({
+        llaveD, 2, {5,3}, false
+    });
+    objetosMapa.push_back({
+        llaveT, 2, {5,3}, false
+    });
+    objetosMapa.push_back({
+        llaveP, 2, {5,3}, false
+    });
+}
+    
 void Inventario(Rectangle dstDiario){
 
     float iniciox = dstDiario.x + dstDiario.width * 0.08f;
@@ -1281,7 +1317,6 @@ void Inventario(Rectangle dstDiario){
     float areaAlto = dstDiario.height *.55f;
     float espacio = dstDiario.width * 0.012f;
     int indice = 0;
-    bool ocupados = indice < (int)InventarioDentro.size();
     
     const int  columnas = 3;
     const int filas = 5;
@@ -1296,14 +1331,13 @@ void Inventario(Rectangle dstDiario){
         DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 100.0f), 30, BLACK);
     }
 
-    float slotTam = (dstDiario.width * 0.034f - espacio * (columnas-1) / columnas);
-
+    float slotTam = (areaAncho - espacio * (columnas - 1)) / columnas;
     Vector2 mouse = GetMousePosition();
 
     for(int fila = 0; fila < filas; fila++){
         for(int columna= 0; columna < columnas; columna++){
 
-
+            bool ocupados = indice < (int)InventarioDentro.size();
             float x = iniciox + columna * (slotTam + espacio);
             float y = inicioy + fila * (slotTam + espacio);
             Rectangle slot = {x, y, slotTam, slotTam};
@@ -1315,7 +1349,10 @@ void Inventario(Rectangle dstDiario){
                 Rectangle src = {0, 0, (float)icono.width, (float)icono.height};
                 Rectangle dst = {x + margen, y + margen, slotTam - margen * 2, slotTam - margen * 2};
                 DrawTexturePro(icono, src, dst, {0,0}, 0, WHITE);
+                
             }
+
+            indice ++;
         }
     }
 
