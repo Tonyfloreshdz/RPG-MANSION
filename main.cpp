@@ -94,6 +94,7 @@ struct items{
     string nombre;
     string descripcion;
     Texture2D icono;
+    int prioridad;
 };
 
 struct NotasTxt{
@@ -182,13 +183,9 @@ vector<CodexNotas> codex = {
     {"INTRODUCCIÓN", "assets/codex/prueba.txt", true},
     {"NOTA 1", "assets/codex/nota1.txt", true}
 };
-vector<items>InventarioFuera;
-vector<items>InventarioDentro;
 vector<NotasTxt> notas = {
     {"INTRODUCCIÓN", "assets/codex/preuba.txt", true}
 };
-
-
 
 //========= PROTOTIPOS ==========
     // Utilidades
@@ -1265,7 +1262,16 @@ void Personajes(Rectangle dstDiario){
 
     DrawText("Personajes", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
 
-} 
+}
+
+
+vector<items>InventarioFuera;
+vector<items>InventarioDentro;
+
+items llaveC{"Llave corazón", "Una llave en forma de corazón", LoadTexture("assets/images/game/items/llave1.png"), 100};
+items llaveD{"Llave diamante", "Una llave en forma de diamante", LoadTexture("assets/images/game/items/llave2.png"), 100};
+items llaveT{"llave trevol", "Una llave en forma de trevol", LoadTexture("assets/images/game/items/llave3.png"), 100};
+items llaveP{"llave pico", "Una llave en forma de pico", LoadTexture("assets/images/game/items/llave4.png"), 100};
 
 void Inventario(Rectangle dstDiario){
 
@@ -1285,6 +1291,7 @@ void Inventario(Rectangle dstDiario){
 
     DrawText("Inventario", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
 
+    sort(InventarioDentro.begin(), InventarioDentro.end(),[](const items& a, const items& b){return a.prioridad > b.prioridad;});
     if(InventarioFuera.empty() && InventarioDentro.empty()){
         DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 100.0f), 30, BLACK);
     }
@@ -1296,17 +1303,18 @@ void Inventario(Rectangle dstDiario){
     for(int fila = 0; fila < filas; fila++){
         for(int columna= 0; columna < columnas; columna++){
 
+
             float x = iniciox + columna * (slotTam + espacio);
             float y = inicioy + fila * (slotTam + espacio);
             Rectangle slot = {x, y, slotTam, slotTam};
             float margen = slotTam * 0.12f;
 
             DrawRectangleRec(slot, ocupados ? ocupado : vacio);
-
             if(ocupados){
                 Texture2D icono = InventarioDentro[indice].icono;
                 Rectangle src = {0, 0, (float)icono.width, (float)icono.height};
                 Rectangle dst = {x + margen, y + margen, slotTam - margen * 2, slotTam - margen * 2};
+                DrawTexturePro(icono, src, dst, {0,0}, 0, WHITE);
             }
         }
     }
