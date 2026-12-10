@@ -6,7 +6,7 @@
 #include <cmath>
 #include <fstream>
 #include <sstream>
-
+#include <cstdio>
 #include <queue>
 #include <algorithm>
 #define PL_MPEG_IMPLEMENTATION
@@ -18,6 +18,9 @@ const int tamanoCelda = 80; // 80x80 pix
     //   MAPA, ENIGMAS Y JUGADOR
 const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
+const string archivoGuardado = "guardado.txt";
+const int numSalas = 8;
+const int versionGuardado = 1;
 
 
 //========= ENUMS ==========
@@ -111,6 +114,15 @@ struct NotasTxt{
 };
 struct TablaHash {
     vector<Puerta> cubetas[10];   // 10 cubetas, cada una guarda una lista de puertas
+};
+struct DatosGuardado {
+    int version;
+    float vida;
+    int mapa;
+    int x, y;
+    int direccion;
+    int enigmaResuelto[numSalas];
+    int visitada[numSalas];
 };
 
 //========= CLASES ==========
@@ -249,6 +261,8 @@ void pantallaCarga(int progreso);
 Pantalla pantallaMenu();
 void mapa();
 void GameOver();
+void guardarPartida();
+bool cargarPartida();
 
 
 
@@ -324,6 +338,7 @@ int main() {
 
     listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
+    cargarPartida();
 
     camara.zoom = 1.0f;
     camara.rotation = 0.0f;
@@ -369,10 +384,14 @@ int main() {
 
                 if (IsKeyPressed(KEY_ESCAPE)) {
                     pausado = !pausado;
+                    if(pausado) guardarPartida();
                 }
                 if (!pausado) {
                     mapa();
-                    if (jugador.vida <= 0) PantallaActual = GAMEOVER;
+                    if (jugador.vida <= 0) {
+                        remove(archivoGuardado.c_str());   // muerto: se borra el guardado
+                        PantallaActual = GAMEOVER;
+                    }
                 } else {
                     dibujarEscena();
                     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.5f));
@@ -395,6 +414,7 @@ int main() {
         }
         EndDrawing();
     }
+    guardarPartida();
     LiberarSonidos();
     UnloadTexture(texturaPlay);
     UnloadMusicStream(musicaFondo);
@@ -1692,3 +1712,68 @@ void GameOver(){
     tiempoFeedback = 0.0f;
     pausado = false;
 }
+
+
+void guardarPartida() {
+    if (jugador.vida <= 0) return;   // no guardar si estas muerto
+
+    DatosGuardado d;
+    d.version = versionGuardado;
+    d.vida = jugador.vida;
+    d.mapa = mapaActual;
+    d.x = jugadorPos.x;
+    d.y = jugadorPos.y;
+    d.direccion = (int)direccionJugador;
+
+    for (int i = 0; i < numSalas; i++) {
+        d.enigmaResuelto[i] = 0;
+        d.visitada[i] = 0;
+        if (i < (int)listaMapas.size()) {
+            if (listaMapas[i].enigma.resuelto) d.enigmaResuelto[i] = 1;
+            if (listaMapas[i].visitada) d.visitada[i] = 1;
+        }
+    }
+
+    ofstream archivo(archivoGuardado, ios::binary);
+    if (!archivo) return;
+    archivo.write((char*)&d, sizeof(d));
+}
+
+bool cargarPartida() {
+    ifstream archivo(archivoGuardado, ios::binary);
+    if (!archivo) return false;
+
+    DatosGuardado d;
+    archivo.read((char*)&d, sizeof(d));
+    if (archivo.gcount() != (streamsize)sizeof(d)) return false;   // archivo incompleto
+    if (d.version != versionGuardado) return false;
+
+    // Validar antes de aplicar nada
+    if (d.mapa < 0 || d.mapa >= (int)listaMapas.size()) return false;
+    Tamano t = obtenerTamano(listaMapas[d.mapa]);
+    if (d.x < 0 || d.x >= t.columnas || d.y < 0 || d.y >= t.filas) return false;
+    if (d.vida <= 0 || d.vida > jugador.vidaMax) return false;
+    if (d.direccion < 0 || d.direccion > 4) return false;
+
+    // Aplicar
+    jugador.vida = d.vida;
+    mapaActual = d.mapa;
+    jugadorPos = {d.x, d.y};
+    jugadorPixeles = celdaAPixeles(jugadorPos);
+    direccionJugador = (Direccion)d.direccion;
+    jugadorMoviendose = false;
+    mostrandoEnigma = false;
+    invulnerable = 0.0f;
+    salaAnterior = -1;   // para que muestre el nombre de la sala
+    listaMapas[mapaActual].visitada = true;
+
+    for (int i = 0; i < numSalas && i < (int)listaMapas.size(); i++) {
+        if (d.enigmaResuelto[i] == 1) {
+            listaMapas[i].enigma.resuelto = true;
+            listaMapas[i].puertaAbierta = true;
+        }
+        listaMapas[i].visitada = (d.visitada[i] == 1);
+    }
+    return true;
+}
+
