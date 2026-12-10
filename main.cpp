@@ -1089,9 +1089,12 @@ void dibujarJugador() {
         origen.width = -ancho;
     }
 
+    float ajusteX = 0.0f;    // positivo = mueve a la derecha, negativo = a la izquierda
+    float ajusteY = -25.0f;    // positivo = mueve hacia abajo, negativo = hacia arriba
+
     Rectangle destino = {
-        posicionDibujo.x,
-        posicionDibujo.y,
+        posicionDibujo.x + (tamanoCelda - ancho * 2.5f) / 2.0f + ajusteX,
+        posicionDibujo.y + (tamanoCelda - alto * 2.5f) / 2.0f + ajusteY,
         ancho * 2.5f,
         alto * 2.5f
     };
