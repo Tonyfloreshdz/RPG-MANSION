@@ -6,20 +6,19 @@
 #include <cmath>
 #include <fstream>
 #include <sstream>
-
+#include <cstdio>
 #include <queue>
 #include <algorithm>
-#define PL_MPEG_IMPLEMENTATION
-#include "libs/pl_mpeg/pl_mpeg.h"
 using namespace std;
-
-
 
 //========= CONSTANTES ==========
 const int tamanoCelda = 80; // 80x80 pix
     //   MAPA, ENIGMAS Y JUGADOR
 const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
+const string archivoGuardado = "guardado.txt";
+const int numSalas = 8;
+const int versionGuardado = 1;
 
 
 //========= ENUMS ==========
@@ -96,6 +95,14 @@ struct items{
     string nombre;
     string descripcion;
     Texture2D icono;
+    int prioridad;
+};
+
+struct objetoMapa{
+    items objeto;
+    int mapa;
+    Pos posicion;
+    bool recogido;
 };
 
 struct NotasTxt{
@@ -106,8 +113,15 @@ struct NotasTxt{
 struct TablaHash {
     vector<Puerta> cubetas[10];   // 10 cubetas, cada una guarda una lista de puertas
 };
-
-
+struct DatosGuardado {
+    int version;
+    float vida;
+    int mapa;
+    int x, y;
+    int direccion;
+    int enigmaResuelto[numSalas];
+    int visitada[numSalas];
+};
 
 //========= CLASES ==========
     // Trampas (clase base)
@@ -228,17 +242,14 @@ float animFlecha[4] = {1.0f, 0.0f, 0.0f, 0.0f};
 float animCerrar = 0.0f;
 int paginaCodex = 0;
 int paginaNotas = 0;
+vector<objetoMapa> objetosMapa;
 vector<CodexNotas> codex = {
     {"INTRODUCCIÓN", "assets/codex/prueba.txt", true},
     {"NOTA 1", "assets/codex/nota1.txt", true}
 };
-vector<items>InventarioFuera;
-vector<items>InventarioDentro;
 vector<NotasTxt> notas = {
     {"INTRODUCCIÓN", "assets/codex/preuba.txt", true}
 };
-
-
 
 //========= PROTOTIPOS ==========
     // Utilidades
@@ -273,6 +284,8 @@ void dibujarUIEnigma();
     // Dibujo
 void dibujarMapa(const vector<vector<int>>& matriz);
 void dibujarJugador();
+void dibujarObjetos();
+void InicializarObjetos();
 void dibujarOscuridad();
 void dibujarEscena();
     // HUD
@@ -297,17 +310,22 @@ void GameOver();
 bool jugadorCercaDeMimic_m();
 void manejarMimic();
 void dibujarUIMimic();
+void guardarPartida();
+bool cargarPartida();
+void ReproducirVideo(const char* carpeta, int total, float fps);
 
 
 
 //========== RECURSOS ========
-    //SONIDOS
+Sound CAIDAVID;
+    //SONIDOs
 Sound sonidoPuerta;
 Sound sonidoCorrer;
 Sound sonidoCaminar;
 Music musicaFondo;
 Sound sonidoSpikes;
 Sound sonidorobloc;
+Sound sonidoPagina;
     //TEXTURA
     //Jugador
 Texture2D texturaJugador;
@@ -324,7 +342,10 @@ Texture2D texturaDiario;
 Texture2D texturaFlechaBlanca;
 Texture2D texturaFlechaRoja;
 Texture2D texturaFlechaDiario;
+Texture2D texturaCursor;
 
+Texture2D Pdr;
+Texture2D Piz;
 Texture2D D1;
 Texture2D D2;
 Texture2D D3;
@@ -352,8 +373,13 @@ Texture2D mimic1;
 Texture2D mimic2;
 Texture2D mimic3;
 
+items llaveC;
+items llaveD;
+items llaveT;
+items llaveP;
 
 int main() {
+
     int ancho = GetMonitorWidth(0);
     int alto = GetMonitorHeight(0);
 
@@ -368,8 +394,11 @@ int main() {
 
     MapasJuego();
     Capasjuego();
+    InicializarObjetos();
+
     listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
+    cargarPartida();
 
     camara.zoom = 1.0f;
     camara.rotation = 0.0f;
@@ -381,12 +410,14 @@ int main() {
     trampaMimic = Mimic(vector<Texture2D>{mimic1, mimic2, mimic3, mimic3});
 
     //Audio
-    musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
+    musicaFondo = LoadMusicStream("assets/sounds/ajio.mp3");
     musicaFondo.looping = true;
     SetMusicVolume(musicaFondo, 0.5f);
     PlayMusicStream(musicaFondo);
 
     while (!WindowShouldClose()) {
+        HideCursor();
+        Vector2 mouse = GetMousePosition();
         codex[0].desbloqueado = true;
         codex[1].desbloqueado = true;
         UpdateMusicStream(musicaFondo);
@@ -411,18 +442,30 @@ int main() {
                 break;
 
             case JUEGO:
+                
+
                 if (IsKeyPressed(KEY_ESCAPE)) {
                     pausado = !pausado;
+                    if(pausado) guardarPartida();
                 }
                 if (!pausado) {
                     mapa();
-                    if (jugador.vida <= 0) PantallaActual = GAMEOVER;
+                    if (jugador.vida <= 0) {
+                        remove(archivoGuardado.c_str());   // muerto: se borra el guardado
+                        EndDrawing();
+                        PlaySound(CAIDAVID);
+                        ReproducirVideo("assets/Media/caida", 121, 24);
+                        BeginDrawing();
+                        PantallaActual = GAMEOVER;
+                    }
                 } else {
                     dibujarEscena();
                     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.5f));
                     DrawText("PAUSA", GetScreenWidth() / 2 - 80, GetScreenHeight() / 2 - 100, 40, WHITE);
                     DrawText("ESC - Continuar", GetScreenWidth() / 2 - 120, GetScreenHeight() / 2, 30, WHITE);
                 }
+                DrawTexture(texturaCursor, ( int)mouse.x, (int)mouse.y, WHITE);
+            
                 break;
 
             case GAMEOVER:
@@ -437,6 +480,7 @@ int main() {
         }
         EndDrawing();
     }
+    guardarPartida();
     LiberarSonidos();
     UnloadTexture(texturaPlay);
     UnloadMusicStream(musicaFondo);
@@ -444,9 +488,6 @@ int main() {
     CloseWindow();
     return 0;
 }
-
-
-
 
     //UTILIDAD
 bool mismaPosicion(Pos a, Pos b) {
@@ -467,8 +508,6 @@ Vector2 celdaAPixeles(Pos celda) {
     return pixeles;
 }
 
-
-
     //RECURSOS
 void CargarTexturas() {
     texturaJugador = LoadTexture("assets/images/Game/Jugador.png");
@@ -479,7 +518,11 @@ void CargarTexturas() {
     texturaDiario = LoadTexture("assets/images/Game/Diario.png");
     texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png");
     texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
-    texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.jpg");
+    texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.png");
+    texturaCursor = LoadTexture("assets/images/Game/cursor.png");
+
+    Piz = LoadTexture("assets/images/Game/PI.png");
+    Pdr = LoadTexture("assets/images/Game/PD.png");
 
     texturaz = LoadTexture("assets/images/Game/Izq.png");
     texturad = LoadTexture("assets/images/Game/Der.png");
@@ -529,6 +572,11 @@ void CargarTexturas() {
     mimic1 = LoadTexture("assets/images/Game/mimic1.png");
     mimic2 = LoadTexture("assets/images/Game/mimic2.png");
     mimic3 = LoadTexture("assets/images/Game/mimic3.png");
+    llaveC = {"Llave corazón", "Una llave en forma de corazón", LoadTexture("assets/images/Game/llave1.png"), 100};
+    llaveD = {"Llave diamante", "Una llave en forma de diamante", LoadTexture("assets/images/Game/llave2.png"), 100};
+    llaveT = {"llave trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 100};
+    llaveP = {"llave pico", "Una llave en forma de pico", LoadTexture("assets/images/Game/llave4.png"), 100};
+
 }
 
 void CargarSonidos() {
@@ -537,15 +585,19 @@ void CargarSonidos() {
     sonidoCaminar = LoadSound("assets/sounds/Walk.mp3");
     sonidoSpikes = LoadSound("assets/sounds/spikes.mp3");
     sonidorobloc = LoadSound("assets/sounds/damage.mp3");
+    sonidoPagina = LoadSound("assets/sounds/pagina.mp3");
+    CAIDAVID = LoadSound("assets/sounds/CAIDA.mp3");
 
     SetSoundVolume(sonidoPuerta, 0.5f);
     SetSoundVolume(sonidoCorrer, 0.5f);
     SetSoundVolume(sonidoCaminar, 0.4f);
     SetSoundVolume(sonidoSpikes, 0.8f);
     SetSoundVolume(sonidorobloc, 1.0f);
+    SetSoundVolume(CAIDAVID, 1.0f);
 }
 
 void LiberarSonidos() {
+    UnloadSound(sonidoPagina);
     UnloadSound(sonidoPuerta);
     UnloadSound(sonidoCorrer);
     UnloadSound(sonidoCaminar);
@@ -577,7 +629,7 @@ void MapasJuego() {
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
         { 5, 0, 0, 6, 0, 0, 15, 0, 4}, // <-- El '6' en (3, 3) es el pedestal del enigma
-        { 2, 0, 0, 0, 0, 0, 0, 0, 2},
+        {11, 0, 0, 0, 0, 0, 0, 0,13},
         { 5, 0, 0, 0, 0, 0, 16, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
         { 5, 0, 0, 0,14, 0, 0, 0, 4}, // <-- El '14' en (4, 7) es la trampa de pinchos
@@ -597,7 +649,7 @@ void MapasJuego() {
     listaMapas[1].celdas = {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
         {5,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,4},
-        {2,0,0,0,0,0,0,0,0,6,0,0,0,0,0,0,0,0,0,2}, // <-- El '6' en (9, 2) es el enigma
+        {11,0,0,0,0,0,0,0,0,6,0,0,0,0,0,0,0,0,0,13}, // <-- El '6' en (9, 2) es el enigma
         {5,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
@@ -618,7 +670,7 @@ void MapasJuego() {
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
-        {2,0,0,0,0,0,0,0,0,0,4},
+        {11,0,0,0,0,0,0,0,0,0,13},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
@@ -630,7 +682,7 @@ void MapasJuego() {
         {5,1,1,1,8,1,1,1,8,1,1,1,8,1,1,1,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
-        {2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2},
+        {11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
@@ -774,7 +826,8 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
         valorCelda == 4 || valorCelda == 5 || valorCelda == 12 || valorCelda == 16) {
         return false;
     }
-    if ((valorCelda == 2 || valorCelda == 8) && puertaAbierta == false) { // 2 = puerta cerrada
+    if ((valorCelda == 2 || valorCelda == 8 ||
+        valorCelda == 13 || valorCelda == 14) && puertaAbierta == false) { // 2 = puerta cerrada
         return false;
     }
     return true;
@@ -1131,6 +1184,10 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (
                 textura = Col;
             } else if (valorCelda == 12) {
                 textura = texturaPiso;
+            } else if (valorCelda == 13) { //Puerta iz
+                textura = Piz;
+            } else if (valorCelda == 11) { //Puerta der
+                textura = Pdr;
             } else if (valorCelda == 14) {
                 textura = trampaPinchos.GetTextura();   //Pinchos animados
             } else if (valorCelda == 15) {
@@ -1212,9 +1269,12 @@ void dibujarJugador() {
         origen.width = -ancho;
     }
 
+    float ajusteX = 0.0f;    // positivo = mueve a la derecha, negativo = a la izquierda
+    float ajusteY = -25.0f;    // positivo = mueve hacia abajo, negativo = hacia arriba
+
     Rectangle destino = {
-        posicionDibujo.x,
-        posicionDibujo.y,
+        posicionDibujo.x + (tamanoCelda - ancho * 2.5f) / 2.0f + ajusteX,
+        posicionDibujo.y + (tamanoCelda - alto * 2.5f) / 2.0f + ajusteY,
         ancho * 2.5f,
         alto * 2.5f
     };
@@ -1256,6 +1316,7 @@ void dibujarEscena() {
 
     BeginMode2D(camara);
         dibujarMapa(listaMapas[mapaActual].celdas);   // capa de abajo
+        dibujarObjetos();
         dibujarMapa(listaMapas[mapaActual].capa2);    // capa de encima
         dibujarJugador();
     EndMode2D();
@@ -1331,10 +1392,10 @@ void Codex(Rectangle dstDiario){
     Rectangle BIzq = {dstDiario.x + 10, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
     Rectangle FlechaDer = {0.0f, 0.0f, -(float)texturaFlechaDiario.width, (float)texturaFlechaDiario.height};
     Rectangle BDer = {dstDiario.x + dstDiario.width - 90, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
-    //DrawTexturePro(texturaFlechaDiario, FlechaIzq, BIzq, {0.0f,0.0f}, 0.0f, WHITE);
-    //DrawTexturePro(texturaFlechaDiario, FlechaDer, BDer, {0.0f,0.0f}, 0.0f, WHITE);
-    DrawRectangleRec(BIzq, RED);
-    DrawRectangleRec(BDer, RED);
+    DrawTexturePro(texturaFlechaDiario, FlechaIzq, BIzq, {0.0f,0.0f}, 0.0f, WHITE);
+    DrawTexturePro(texturaFlechaDiario, FlechaDer, BDer, {0.0f,0.0f}, 0.0f, WHITE);
+    //DrawRectangleRec(BIzq, RED);
+    //DrawRectangleRec(BDer, RED);
     DrawTextEx(
         GetFontDefault(),
         textoC.c_str(),
@@ -1348,6 +1409,7 @@ void Codex(Rectangle dstDiario){
 
         if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             if(paginaCodex > 0){
+                PlaySound(sonidoPagina);
                 paginaCodex--;
             }
         }
@@ -1358,6 +1420,7 @@ void Codex(Rectangle dstDiario){
         if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             if(paginaCodex < codex.size() - 1){
                 if(codex[paginaCodex + 1].desbloqueado){
+                    PlaySound(sonidoPagina);
                     paginaCodex++;
                 }
             }
@@ -1372,14 +1435,110 @@ void Personajes(Rectangle dstDiario){
 
     DrawText("Personajes", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
 
-} 
+}
 
+
+vector<items>InventarioFuera;
+vector<items>InventarioDentro;
+
+void dibujarObjetos(){
+
+    for(auto& obj : objetosMapa){
+        if(obj.recogido) continue;
+        if(obj.mapa != mapaActual) continue;
+        
+        float escala = 0.10f;
+        float ancho = obj.objeto.icono.width * escala;
+        float alto = obj.objeto.icono.height * escala;
+
+        Rectangle src = {0,0, (float)obj.objeto.icono.width, (float)obj.objeto.icono.height};
+        Rectangle dst = {obj.posicion.x * tamanoCelda + (tamanoCelda - ancho)/2, obj.posicion.y * tamanoCelda + (tamanoCelda - alto) / 2, ancho, alto};
+        DrawTexturePro(obj.objeto.icono, src, dst, {0,0}, 0, WHITE);
+    }
+}
+
+void recogerObjetos(){
+    
+    for(auto& obj : objetosMapa){
+        if(obj.recogido) continue;
+        if(obj.mapa != mapaActual)continue;
+        int rec = abs(jugadorPos.x - obj.posicion.x);
+        int recy = abs(jugadorPos.y - obj.posicion.y);
+
+        if(rec + recy <= 1){
+            DrawText("Presiona E para recoger", GetScreenWidth()/2 -120, GetScreenHeight()-100, 20, RED);
+            
+            if(IsKeyPressed(KEY_E)){
+                obj.recogido = true;
+                InventarioDentro.push_back(obj.objeto);
+                break;
+            }
+        }
+    }
+}
+
+void InicializarObjetos(){
+    objetosMapa.push_back({
+        llaveC, 1, {5,3}, false
+    });
+    objetosMapa.push_back({
+        llaveD, 2, {6,3}, false
+    });
+    objetosMapa.push_back({
+        llaveT, 3, {6,3}, false
+    });
+    objetosMapa.push_back({
+        llaveP, 4, {8,3}, false
+    });
+}
+    
 void Inventario(Rectangle dstDiario){
+
+    float iniciox = dstDiario.x + dstDiario.width * 0.18f;
+    float inicioy = dstDiario.y + dstDiario.height * 0.15f;
+    float areaAncho = dstDiario.width * 0.70f;
+    float areaAlto = dstDiario.height * 0.70f;
+    float espacio = dstDiario.width * 0.012f;
+    int indice = 0;
+    
+    const int  columnas = 4;
+    const int filas = 5;
+
+    Color vacio = {233, 214, 179, 255};
+    Color ocupado = {198, 163, 119, 255};
 
     DrawText("Inventario", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
 
-    if(InventarioFuera.empty() && InventarioDentro.empty()){
-        DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 100.0f), 30, BLACK);
+    sort(InventarioDentro.begin(), InventarioDentro.end(),[](const items& a, const items& b){return a.prioridad > b.prioridad;});
+    //if(InventarioFuera.empty() && InventarioDentro.empty()){
+        //DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 100.0f), 30, BLACK);
+    //}
+
+    float slotTam = (areaAncho - espacio * (columnas - 1)) / columnas;
+    Vector2 mouse = GetMousePosition();
+
+    for(int fila = 0; fila < filas; fila++){
+        for(int columna= 0; columna < columnas; columna++){
+
+            bool ocupados = indice < (int)InventarioDentro.size();
+            float x = iniciox + columna * (slotTam + espacio);
+            float y = inicioy + fila * (slotTam + espacio);
+            Rectangle slot = {x, y, slotTam, slotTam};
+
+            DrawRectangleRec(slot, ocupados ? ocupado : vacio);
+            if(ocupados){
+                Texture2D icono = InventarioDentro[indice].icono;
+                float escala = 0.20;
+                float iconw = icono.width * escala;
+                float iconoH = icono.height * escala;
+                Rectangle src = {0, 0, (float)icono.width, (float)icono.height};
+                Rectangle dst = {x + (slotTam - iconw)/2, y + (slotTam - iconoH)/2, iconw, iconoH};
+                DrawTexturePro(icono, src, dst, {0,0}, 0, WHITE);
+                
+            }
+
+            indice ++;
+        }
     }
 
     //for(size_t i=0; i<InventarioFuera.size(); i++){
@@ -1488,6 +1647,7 @@ void animacionDiario(
         DrawText(etiquetas[i], textox, textoy, 30, BLACK);
 
         if(hoverFlecha && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            PlaySound(sonidoPagina);
             seccionA = i;
         }
     }
@@ -1539,6 +1699,7 @@ void animacionDiario(
     DrawText(textoRoja, textoRx, textoRy, 30, BLACK);
 
     if(hoverRoja && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        PlaySound(sonidoPagina);
         cerrando = true;
     }
 
@@ -1617,6 +1778,7 @@ void validarDiario(){
         }
 
         if(hoverB && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            PlaySound(sonidoPagina);
             diarioAbierto=true;
             cerrando = false;
             animentrada = 0.0f;
@@ -1632,8 +1794,6 @@ void validarDiario(){
         Diario(animentrada);
     }
 }
-
-
 
     //PANTALLA
 void pantallaCarga(int progreso) {
@@ -1685,9 +1845,12 @@ void mapa() {
 
     if (!mostrandoEnigma && !trampaMimic.Despierto_m()) {
         moverJugador();
+        
     }
+
     actualizarNombreSala();
     dibujarEscena();
+    recogerObjetos();
     dibujarUIEnigma();
     dibujarUIMimic();
     dibujarOscuridad();
@@ -1720,4 +1883,94 @@ void GameOver(){
     tiempoFeedback = 0.0f;
     pausado = false;
     trampaMimic.Reiniciar_m();
+}
+
+
+void guardarPartida() {
+    if (jugador.vida <= 0) return;   // no guardar si estas muerto
+
+    DatosGuardado d;
+    d.version = versionGuardado;
+    d.vida = jugador.vida;
+    d.mapa = mapaActual;
+    d.x = jugadorPos.x;
+    d.y = jugadorPos.y;
+    d.direccion = (int)direccionJugador;
+
+    for (int i = 0; i < numSalas; i++) {
+        d.enigmaResuelto[i] = 0;
+        d.visitada[i] = 0;
+        if (i < (int)listaMapas.size()) {
+            if (listaMapas[i].enigma.resuelto) d.enigmaResuelto[i] = 1;
+            if (listaMapas[i].visitada) d.visitada[i] = 1;
+        }
+    }
+
+    ofstream archivo(archivoGuardado, ios::binary);
+    if (!archivo) return;
+    archivo.write((char*)&d, sizeof(d));
+}
+
+bool cargarPartida() {
+    ifstream archivo(archivoGuardado, ios::binary);
+    if (!archivo) return false;
+
+    DatosGuardado d;
+    archivo.read((char*)&d, sizeof(d));
+    if (archivo.gcount() != (streamsize)sizeof(d)) return false;   // archivo incompleto
+    if (d.version != versionGuardado) return false;
+
+    // Validar antes de aplicar nada
+    if (d.mapa < 0 || d.mapa >= (int)listaMapas.size()) return false;
+    Tamano t = obtenerTamano(listaMapas[d.mapa]);
+    if (d.x < 0 || d.x >= t.columnas || d.y < 0 || d.y >= t.filas) return false;
+    if (d.vida <= 0 || d.vida > jugador.vidaMax) return false;
+    if (d.direccion < 0 || d.direccion > 4) return false;
+
+    // Aplicar
+    jugador.vida = d.vida;
+    mapaActual = d.mapa;
+    jugadorPos = {d.x, d.y};
+    jugadorPixeles = celdaAPixeles(jugadorPos);
+    direccionJugador = (Direccion)d.direccion;
+    jugadorMoviendose = false;
+    mostrandoEnigma = false;
+    invulnerable = 0.0f;
+    salaAnterior = -1;   // para que muestre el nombre de la sala
+    listaMapas[mapaActual].visitada = true;
+
+    for (int i = 0; i < numSalas && i < (int)listaMapas.size(); i++) {
+        if (d.enigmaResuelto[i] == 1) {
+            listaMapas[i].enigma.resuelto = true;
+            listaMapas[i].puertaAbierta = true;
+        }
+        listaMapas[i].visitada = (d.visitada[i] == 1);
+    }
+    return true;
+}
+
+void ReproducirVideo(const char* carpeta, int total, float fps) {
+    Texture2D tex = {0};
+    int cargado = -1;
+    float t = 0;
+
+    while (!WindowShouldClose() && !IsKeyPressed(KEY_ENTER)) {
+        t += GetFrameTime();
+        int frame = (int)(t * fps);
+        if (frame >= total) break;
+
+        if (frame != cargado) {
+            UnloadTexture(tex);
+            tex = LoadTexture(TextFormat("%s/f%04d.png", carpeta, frame + 1));
+            if (tex.id == 0) TraceLog(LOG_ERROR, "No se pudo cargar frame %d", frame + 1);
+            cargado = frame;
+        }
+
+        BeginDrawing();
+        ClearBackground(BLACK);
+        DrawTexturePro(tex, {0, 0, (float)tex.width, (float)tex.height},
+                    {0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()}, {0, 0}, 0, WHITE);
+        EndDrawing();
+    }
+    UnloadTexture(tex);
 }
