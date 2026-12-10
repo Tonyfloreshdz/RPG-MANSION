@@ -10,7 +10,7 @@
 #include <queue>
 #include <algorithm>
 #define PL_MPEG_IMPLEMENTATION
-//#include "libs/pl_mpeg/pl_mpeg.h"
+#include "libs/pl_mpeg/pl_mpeg.h"
 using namespace std;
 
 
@@ -106,6 +106,39 @@ struct NotasTxt{
 
 
 
+//========= CLASES ==========
+    // Trampas (clase base)
+class Trampas{
+    protected:
+        Pos pos_T;
+        float dano_T;
+        int frameactual_T;
+        float tiempoframe_T;
+        float duracionframe_T;
+        vector<Texture2D> frames_T;
+    public:
+        Trampas(Pos, float, int, float, float, vector<Texture2D>);
+        virtual ~Trampas() {};
+        void ActualizarAnimacion();
+        virtual bool Activado() const;
+        float Getdano() const { return dano_T; }
+        Texture2D GetTextura() const { return frames_T[frameactual_T]; }
+        Pos GetPos() const { return pos_T; }
+};
+
+    // Pinchos (hereda de Trampas): hacen dano solo cuando salen (frame 3)
+class Pinchos : public Trampas{
+    public:
+        Pinchos(vector<Texture2D> fr)
+            : Trampas(Pos{0, 0}, 1.5f, 0, 0.0f, 0.4f, fr){}
+
+        bool Activado() const override{
+            return frameactual_T >= 3;
+        }
+};
+
+
+
 //========= VARIABLES GLOBALES ==========
     // Camara
 Camera2D camara = { 0 };
@@ -132,6 +165,8 @@ vector<vector<Puerta>> grafo;
 vector<int> historialSalas;      
 int mapaActual = 0;
 int salaAnterior = -1;
+    // Trampas (se inicializan con sus texturas en main)
+Pinchos trampaPinchos(vector<Texture2D>{});
     // Enigmas
 bool mostrandoEnigma = false;
 string mensajeFeedback = "";
@@ -170,6 +205,8 @@ void Capasjuego();
 void puerta(int origen, Pos celda, int destino, Pos llegada);
 bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta);
 void revisarPuerta();
+    // Trampas
+void revisarTrampas();
     // Jugador
 bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocidad);
 void moverJugador();
@@ -272,9 +309,11 @@ int main() {
     camara.zoom = 1.0f;
     camara.rotation = 0.0f;
 
+    //Trampas (despues de CargarTexturas)
+    trampaPinchos = Pinchos(vector<Texture2D>{spikes_0, spikes_1, spikes_2, spikes_3});
+
     //Audio
-    //musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
-    musicaFondo = LoadMusicStream("assets/sounds/ajio.mp3");
+    musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
     musicaFondo.looping = true;
     SetMusicVolume(musicaFondo, 0.5f);
     PlayMusicStream(musicaFondo);
@@ -464,7 +503,7 @@ void MapasJuego() {
         { 2, 0, 0, 0, 0, 0, 0, 0, 2},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
-        { 5, 0, 0, 0, 0, 0, 0, 0, 4},
+        { 5, 0, 0, 0,14, 0, 0, 0, 4}, // <-- El '14' en (4, 7) es la trampa de pinchos
         { 5, 1, 1, 1, 1, 1, 1, 1, 4},
     };
 
@@ -707,6 +746,35 @@ void revisarPuerta() {
 
 
 
+    //TRAMPAS
+Trampas::Trampas(Pos pos_T, float dano_T, int frm_act_T, float tmp_frm_T, float duracion_T, vector<Texture2D> fr_T){
+    this -> pos_T = pos_T, this -> dano_T = dano_T, this -> frameactual_T = frm_act_T, this -> tiempoframe_T = tmp_frm_T,
+    this -> duracionframe_T = duracion_T, this -> frames_T = fr_T;
+}
+
+void Trampas::ActualizarAnimacion(){
+    tiempoframe_T += GetFrameTime();
+    if(tiempoframe_T >= duracionframe_T){
+        tiempoframe_T = 0.0f;
+        frameactual_T = (frameactual_T + 1) % int(frames_T.size()); //se usa para volver a 0 al final
+    }
+};
+
+bool Trampas::Activado() const{
+    return true;
+};
+
+// Anima los pinchos y lastima al jugador si esta quieto sobre una celda 14 con los pinchos fuera
+void revisarTrampas(){
+    trampaPinchos.ActualizarAnimacion();
+    if(!jugadorMoviendose && listaMapas[mapaActual].celdas[jugadorPos.y][jugadorPos.x] == 14
+    && trampaPinchos.Activado()){
+        QuitarVida(trampaPinchos.Getdano());
+    }
+}
+
+
+
     //JUGADOR
 bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocidad) {
     float distanciaPorMover = velocidad * GetFrameTime();
@@ -836,14 +904,11 @@ void manejarEnigma() {
                 mensajeFeedback = "¡Enigma resuelto! La puerta se ha abierto.";
                 tiempoFeedback = 3.0f;
             } else {
-                mensajeFeedback = "Respuesta incorrecta. Intenta de nuevo.";
+                mensajeFeedback = "Respuesta incorrecta. Pierdes 1 vida.";
                 tiempoFeedback = 2.0f;
-            }                
-            mensajeFeedback = "Respuesta incorrecta. Pierdes 1 vida.";
-            tiempoFeedback = 2.0f;
-            invulnerable = 0.0f;   // para que cada error cuente
-            QuitarVida(1);
-            
+                invulnerable = 0.0f;   // para que cada error cuente
+                QuitarVida(1);
+            }
         }
     }
 }
@@ -914,6 +979,8 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (
                 textura = Col;
             } else if (valorCelda == 12) {
                 textura = texturaPiso;
+            } else if (valorCelda == 14) {
+                textura = trampaPinchos.GetTextura();   //Pinchos animados
             }
 
             Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
@@ -1467,6 +1534,7 @@ void mapa() {
     dibujarOscuridad();
     Vida();         
     dibujarNombreSala();
+    revisarTrampas();
     validarDiario();
 }
 
