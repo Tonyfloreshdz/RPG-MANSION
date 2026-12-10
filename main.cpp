@@ -10,10 +10,8 @@
 #include <queue>
 #include <algorithm>
 #define PL_MPEG_IMPLEMENTATION
-#include "libs/pl_mpeg/pl_mpeg.h"
+//#include "libs/pl_mpeg/pl_mpeg.h"
 using namespace std;
-
-
 
 //========= CONSTANTES ==========
 const int tamanoCelda = 80; // 80x80 pix
@@ -428,7 +426,7 @@ void CargarTexturas() {
     texturaDiario = LoadTexture("assets/images/Game/Diario.png");
     texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png");
     texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
-    texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.jpg");
+    texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.png");
     texturaCursor = LoadTexture("assets/images/Game/cursor.png");
 
     Piz = LoadTexture("assets/images/Game/PI.png");
@@ -1223,10 +1221,10 @@ void Codex(Rectangle dstDiario){
     Rectangle BIzq = {dstDiario.x + 10, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
     Rectangle FlechaDer = {0.0f, 0.0f, -(float)texturaFlechaDiario.width, (float)texturaFlechaDiario.height};
     Rectangle BDer = {dstDiario.x + dstDiario.width - 90, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
-    //DrawTexturePro(texturaFlechaDiario, FlechaIzq, BIzq, {0.0f,0.0f}, 0.0f, WHITE);
-    //DrawTexturePro(texturaFlechaDiario, FlechaDer, BDer, {0.0f,0.0f}, 0.0f, WHITE);
-    DrawRectangleRec(BIzq, RED);
-    DrawRectangleRec(BDer, RED);
+    DrawTexturePro(texturaFlechaDiario, FlechaIzq, BIzq, {0.0f,0.0f}, 0.0f, WHITE);
+    DrawTexturePro(texturaFlechaDiario, FlechaDer, BDer, {0.0f,0.0f}, 0.0f, WHITE);
+    //DrawRectangleRec(BIzq, RED);
+    //DrawRectangleRec(BDer, RED);
     DrawTextEx(
         GetFontDefault(),
         textoC.c_str(),
@@ -1270,10 +1268,32 @@ void Personajes(Rectangle dstDiario){
 
 void Inventario(Rectangle dstDiario){
 
+    float iniciox = dstDiario.x + dstDiario.width * 0.08f;
+    float inicioy = dstDiario.y + dstDiario.height * 0.18f;
+    float areaAncho = dstDiario.width * 0.34f;
+    float areaAlto = dstDiario.height *.55f;
+    float espacio = dstDiario.width * 0.012f;
+    
+    const int  columnas = 3;
+    const int filas = 5;
+
+    Color vacio = {233, 214, 179, 255};
+    Color ocupado = {198, 163, 119, 255};
+
     DrawText("Inventario", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
 
     if(InventarioFuera.empty() && InventarioDentro.empty()){
         DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 100.0f), 30, BLACK);
+    }
+
+    float slotTam = (dstDiario.width * 0.034f - espacio * (columnas-1) / columnas);
+
+    Vector2 mouse = GetMousePosition();
+
+    for(int fila = 0; fila < filas; fila++){
+        for(int columna= 0; columna < columnas; columna++){
+            Rectangle slot = {x, y, slotTam, slotTam};
+        }
     }
 
     //for(size_t i=0; i<InventarioFuera.size(); i++){
@@ -1529,8 +1549,6 @@ void validarDiario(){
         Diario(animentrada);
     }
 }
-
-
 
     //PANTALLA
 void pantallaCarga(int progreso) {
