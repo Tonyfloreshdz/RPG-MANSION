@@ -1304,41 +1304,66 @@ vector<items>InventarioFuera;
 vector<items>InventarioDentro;
 
 void dibujarObjetos(){
+
     for(auto& obj : objetosMapa){
         if(obj.recogido) continue;
         if(obj.mapa != mapaActual) continue;
+        
+        float escala = 0.10f;
+        float ancho = obj.objeto.icono.width * escala;
+        float alto = obj.objeto.icono.height * escala;
 
-        Rectangle src = {(float)obj.objeto.icono.width, (float)obj.objeto.icono.height};
-        Rectangle dst = {(float)obj.posicion.x * tamanoCelda + 10, (float)obj.posicion.y * tamanoCelda +10, 60, 60};
+        Rectangle src = {0,0, (float)obj.objeto.icono.width, (float)obj.objeto.icono.height};
+        Rectangle dst = {obj.posicion.x * tamanoCelda + (tamanoCelda - ancho)/2, obj.posicion.y * tamanoCelda + (tamanoCelda - alto) / 2, ancho, alto};
         DrawTexturePro(obj.objeto.icono, src, dst, {0,0}, 0, WHITE);
+    }
+}
+
+void recogerObjetos(){
+    
+    for(auto& obj : objetosMapa){
+        if(obj.recogido) continue;
+        if(obj.mapa != mapaActual)continue;
+        int rec = abs(jugadorPos.x - obj.posicion.x);
+        int recy = abs(jugadorPos.y - obj.posicion.y);
+
+        if(rec + recy <= 1){
+            DrawText("Presiona E para recoger", GetScreenWidth()/2 -120, GetScreenHeight()-100, 20, RED);
+            
+            if(IsKeyPressed(KEY_E)){
+                obj.recogido = true;
+                InventarioDentro.push_back(obj.objeto);
+                break;
+            }
+        }
     }
 }
 
 void InicializarObjetos(){
     objetosMapa.push_back({
-        llaveC, 2, {5,3}, false
+        llaveC, 1, {5,3}, false
     });
     objetosMapa.push_back({
-        llaveD, 2, {5,3}, false
+        llaveD, 2, {6,3}, false
     });
     objetosMapa.push_back({
-        llaveT, 2, {5,3}, false
+        llaveT, 3, {6,3}, false
     });
     objetosMapa.push_back({
-        llaveP, 2, {5,3}, false
+        llaveP, 4, {8,3}, false
     });
 }
     
 void Inventario(Rectangle dstDiario){
 
-    float iniciox = dstDiario.x + dstDiario.width * 0.08f;
-    float inicioy = dstDiario.y + dstDiario.height * 0.18f;
-    float areaAncho = dstDiario.width * 0.34f;
-    float areaAlto = dstDiario.height *.55f;
+    float iniciox = dstDiario.x + dstDiario.width * 0.18f;
+    float inicioy = dstDiario.y + dstDiario.height * 0.15f;
+    float areaAncho = dstDiario.width * 0.70f;
+    float areaAlto = dstDiario.height * 0.70f;
     float espacio = dstDiario.width * 0.012f;
     int indice = 0;
     
-    const int  columnas = 3;
+    const int  columnas = 4;
     const int filas = 5;
 
     Color vacio = {233, 214, 179, 255};
@@ -1347,9 +1372,9 @@ void Inventario(Rectangle dstDiario){
     DrawText("Inventario", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
 
     sort(InventarioDentro.begin(), InventarioDentro.end(),[](const items& a, const items& b){return a.prioridad > b.prioridad;});
-    if(InventarioFuera.empty() && InventarioDentro.empty()){
-        DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 100.0f), 30, BLACK);
-    }
+    //if(InventarioFuera.empty() && InventarioDentro.empty()){
+        //DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 100.0f), 30, BLACK);
+    //}
 
     float slotTam = (areaAncho - espacio * (columnas - 1)) / columnas;
     Vector2 mouse = GetMousePosition();
@@ -1361,13 +1386,15 @@ void Inventario(Rectangle dstDiario){
             float x = iniciox + columna * (slotTam + espacio);
             float y = inicioy + fila * (slotTam + espacio);
             Rectangle slot = {x, y, slotTam, slotTam};
-            float margen = slotTam * 0.12f;
 
             DrawRectangleRec(slot, ocupados ? ocupado : vacio);
             if(ocupados){
                 Texture2D icono = InventarioDentro[indice].icono;
+                float escala = 0.20;
+                float iconw = icono.width * escala;
+                float iconoH = icono.height * escala;
                 Rectangle src = {0, 0, (float)icono.width, (float)icono.height};
-                Rectangle dst = {x + margen, y + margen, slotTam - margen * 2, slotTam - margen * 2};
+                Rectangle dst = {x + (slotTam - iconw)/2, y + (slotTam - iconoH)/2, iconw, iconoH};
                 DrawTexturePro(icono, src, dst, {0,0}, 0, WHITE);
                 
             }
@@ -1678,9 +1705,12 @@ void mapa() {
     manejarEnigma();
     if (!mostrandoEnigma) {
         moverJugador();
+        
     }
+
     actualizarNombreSala();
     dibujarEscena();
+    recogerObjetos();
     dibujarUIEnigma();
     dibujarOscuridad();
     Vida();         
