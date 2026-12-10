@@ -208,7 +208,8 @@ class Mimic : public Trampas{
 Camera2D camara = { 0 };
     // Flujo e interfaz
 int personajeSeleccionado = 0;
-int progreso = 0;                 
+int progreso = 0;     
+float progresoReal = 0.0f;            
 bool pausado = false;
 bool diarioAbierto = false;
 bool cerrando = false;
@@ -322,6 +323,8 @@ void ReproducirVideo(const char* carpeta, int total, float fps);
 
 //========== RECURSOS ========
 Sound CAIDAVID;
+    //Carga
+Texture2D framesCarga[6];
     //SONIDOs
 Sound sonidoPuerta;
 Sound sonidoCorrer;
@@ -392,16 +395,25 @@ int main() {
     InitAudioDevice();
     CargarSonidos();
     CargarTexturas();
+    const char* rutaCarga[6] = {
+        "assets/images/Game/Jugador/Run13.png",
+        "assets/images/Game/Jugador/Run14.png",
+        "assets/images/Game/Jugador/Run15.png",
+        "assets/images/Game/Jugador/Run16.png",
+        "assets/images/Game/Jugador/Run17.png",
+        "assets/images/Game/Jugador/Run18.png"
+    };
+    for (int i = 0; i < 6; i++) {
+        framesCarga[i] = LoadTexture(TextFormat("assets/images/Game/Jugador/Run%d.png", 13 + i));
+    }
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
-    Pantalla PantallaActual = ELEGIRPERSONAJE;
+    Pantalla PantallaActual = JUEGO;
 
     MapasJuego();
     Capasjuego();
     InicializarObjetos();
-
-
 
     listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
@@ -437,8 +449,10 @@ int main() {
         BeginDrawing();
         switch (PantallaActual) {
             case CARGA:
-                progreso++;
+                progresoReal += GetFrameTime() * 10.0f;   // 100 / 20 = 5 segundos
+                progreso = (int)progresoReal;
                 if (progreso >= 100) {
+                    progreso = 100;
                     PantallaActual = MENU;
                 }
                 pantallaCarga(progreso);
@@ -495,6 +509,7 @@ int main() {
     LiberarSonidos();
     UnloadTexture(texturaPlay);
     UnloadMusicStream(musicaFondo);
+    for (int i = 0; i < 6; i++) UnloadTexture(framesCarga[i]);
     CloseAudioDevice();
     CloseWindow();
     return 0;
@@ -1836,16 +1851,48 @@ void validarDiario(){
     //PANTALLA
 void pantallaCarga(int progreso) {
     ClearBackground(BLACK);
+    if (progreso > 100) progreso = 100;
+
+    int anchoPantalla = GetScreenWidth();
+    int altoPantalla = GetScreenHeight();
+
+    // Barra grande y centrada
+    int anchoBarra = (int)(anchoPantalla * 0.6f);   // 60% del ancho de la pantalla
+    int altoBarra = 50;
+    int xBarra = (anchoPantalla - anchoBarra) / 2;
+    int yBarra = (altoPantalla - altoBarra) / 2;
+
+    // Texto centrado, arriba de la barra
     const char *texto = "CARGANDO...";
-    int tamanio = 40;
-    int x = (GetScreenWidth() - MeasureText(texto, tamanio)) / 2;
-    DrawText(texto, x, 150, 40, WHITE);
+    int tamanio = 60;
+    int xTexto = (anchoPantalla - MeasureText(texto, tamanio)) / 2;
+    DrawText(texto, xTexto, yBarra - 230, tamanio, WHITE);
 
     // Barra de carga
-    int anchoBarra = 500;
-    int xBarra = (GetScreenWidth() - anchoBarra) / 2;
-    DrawRectangle(xBarra, 250, anchoBarra, 30, DARKGRAY);
-    DrawRectangle(xBarra, 250, progreso * 5, 30, GREEN);
+    float avance = progreso / 100.0f;
+    DrawRectangle(xBarra, yBarra, anchoBarra, altoBarra, DARKGRAY);
+    DrawRectangle(xBarra, yBarra, (int)(anchoBarra * avance), altoBarra, GREEN);
+    DrawRectangleLines(xBarra, yBarra, anchoBarra, altoBarra, WHITE);
+
+    // Personaje corriendo sobre la barra
+    int frame = (int)(GetTime() * 10) % 6;
+    Texture2D t = framesCarga[frame];
+    float escala = 5.0f;                              // personaje más grande
+    float w = t.width * escala;
+    float h = t.height * escala;
+
+    float posX = xBarra + anchoBarra * avance - w / 2.0f;
+    float posY = yBarra - h + 20.0f;                  // ajusta este valor si flota o se hunde
+
+    DrawTexturePro(t,
+        {0, 0, (float)t.width, (float)t.height},
+        {posX, posY, w, h},
+        {0, 0}, 0.0f, WHITE);
+
+    // Porcentaje debajo de la barra
+    const char *porcentaje = TextFormat("%d%%", progreso);
+    int xPorc = (anchoPantalla - MeasureText(porcentaje, 30)) / 2;
+    DrawText(porcentaje, xPorc, yBarra + altoBarra + 20, 30, WHITE);
 }
 
 Pantalla SeleccionPersonaje(){
