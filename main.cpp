@@ -207,13 +207,14 @@ void GameOver();
 
 
 //========== RECURSOS ========
-    //SONIDOS
+    //SONIDOs
 Sound sonidoPuerta;
 Sound sonidoCorrer;
 Sound sonidoCaminar;
 Music musicaFondo;
 Sound sonidoSpikes;
 Sound sonidorobloc;
+Sound sonidoPagina;
     //TEXTURA
     //Jugador
 Texture2D texturaJugador;
@@ -230,6 +231,7 @@ Texture2D texturaDiario;
 Texture2D texturaFlechaBlanca;
 Texture2D texturaFlechaRoja;
 Texture2D texturaFlechaDiario;
+Texture2D texturaCursor;
 
 Texture2D D1;
 Texture2D D2;
@@ -252,6 +254,7 @@ Texture2D spikes_3;
 
 
 int main() {
+
     int ancho = GetMonitorWidth(0);
     int alto = GetMonitorHeight(0);
 
@@ -280,6 +283,8 @@ int main() {
     PlayMusicStream(musicaFondo);
 
     while (!WindowShouldClose()) {
+        HideCursor();
+        Vector2 mouse = GetMousePosition();
         codex[0].desbloqueado = true;
         codex[1].desbloqueado = true;
         UpdateMusicStream(musicaFondo);
@@ -304,6 +309,8 @@ int main() {
                 break;
 
             case JUEGO:
+                
+
                 if (IsKeyPressed(KEY_ESCAPE)) {
                     pausado = !pausado;
                 }
@@ -316,6 +323,8 @@ int main() {
                     DrawText("PAUSA", GetScreenWidth() / 2 - 80, GetScreenHeight() / 2 - 100, 40, WHITE);
                     DrawText("ESC - Continuar", GetScreenWidth() / 2 - 120, GetScreenHeight() / 2, 30, WHITE);
                 }
+                DrawTexture(texturaCursor, ( int)mouse.x, (int)mouse.y, WHITE);
+            
                 break;
 
             case GAMEOVER:
@@ -373,6 +382,7 @@ void CargarTexturas() {
     texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png");
     texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
     texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.jpg");
+    texturaCursor = LoadTexture("assets/images/Game/cursor.png");
 
     texturaz = LoadTexture("assets/images/Game/Izq.png");
     texturad = LoadTexture("assets/images/Game/Der.png");
@@ -421,6 +431,7 @@ void CargarSonidos() {
     sonidoCaminar = LoadSound("assets/sounds/Walk.mp3");
     sonidoSpikes = LoadSound("assets/sounds/spikes.mp3");
     sonidorobloc = LoadSound("assets/sounds/damage.mp3");
+    sonidoPagina = LoadSound("assets/sounds/pagina.mp3");
 
     SetSoundVolume(sonidoPuerta, 0.5f);
     SetSoundVolume(sonidoCorrer, 0.5f);
@@ -430,6 +441,7 @@ void CargarSonidos() {
 }
 
 void LiberarSonidos() {
+    UnloadSound(sonidoPagina);
     UnloadSound(sonidoPuerta);
     UnloadSound(sonidoCorrer);
     UnloadSound(sonidoCaminar);
@@ -1125,6 +1137,7 @@ void Codex(Rectangle dstDiario){
 
         if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             if(paginaCodex > 0){
+                PlaySound(sonidoPagina);
                 paginaCodex--;
             }
         }
@@ -1135,6 +1148,7 @@ void Codex(Rectangle dstDiario){
         if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             if(paginaCodex < codex.size() - 1){
                 if(codex[paginaCodex + 1].desbloqueado){
+                    PlaySound(sonidoPagina);
                     paginaCodex++;
                 }
             }
@@ -1265,6 +1279,7 @@ void animacionDiario(
         DrawText(etiquetas[i], textox, textoy, 30, BLACK);
 
         if(hoverFlecha && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            PlaySound(sonidoPagina);
             seccionA = i;
         }
     }
@@ -1316,6 +1331,7 @@ void animacionDiario(
     DrawText(textoRoja, textoRx, textoRy, 30, BLACK);
 
     if(hoverRoja && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        PlaySound(sonidoPagina);
         cerrando = true;
     }
 
@@ -1394,6 +1410,7 @@ void validarDiario(){
         }
 
         if(hoverB && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            PlaySound(sonidoPagina);
             diarioAbierto=true;
             cerrando = false;
             animentrada = 0.0f;
