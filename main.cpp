@@ -28,6 +28,7 @@ const int versionGuardado = 1;
 enum Pantalla {
     CARGA,
     MENU,
+    ELEGIRPERSONAJE,
     JUEGO,
     SALIR,
     PAUSA,
@@ -162,6 +163,7 @@ class Pinchos : public Trampas{
     // Camara
 Camera2D camara = { 0 };
     // Flujo e interfaz
+int personajeSeleccionado = 0;
 int progreso = 0;                 
 bool pausado = false;
 bool diarioAbierto = false;
@@ -259,6 +261,8 @@ void validarDiario();
     // Pantallas y flujo
 void pantallaCarga(int progreso);
 Pantalla pantallaMenu();
+Pantalla SeleccionPersonaje();
+void TexturasJugadores(int personajeSeleccionado);
 void mapa();
 void GameOver();
 void guardarPartida();
@@ -277,7 +281,8 @@ Sound sonidorobloc;
 Sound sonidoPagina;
     //TEXTURA
     //Jugador
-Texture2D texturaJugador;
+Texture2D texturaJugador1;
+Texture2D texturaJugador2;
 
 Texture2D texturaPlay;
     //Mapa
@@ -330,11 +335,13 @@ int main() {
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
-    Pantalla PantallaActual = JUEGO;
+    Pantalla PantallaActual = ELEGIRPERSONAJE;
 
     MapasJuego();
     Capasjuego();
     InicializarObjetos();
+
+
 
     listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
@@ -377,6 +384,10 @@ int main() {
 
             case MENU:
                 PantallaActual = pantallaMenu();
+                break;
+
+            case ELEGIRPERSONAJE:
+                PantallaActual = SeleccionPersonaje();
                 break;
 
             case JUEGO:
@@ -442,9 +453,59 @@ Vector2 celdaAPixeles(Pos celda) {
     return pixeles;
 }
 
+void TexturasJugadores(int personajeSeleccionado){
+    if(personajeSeleccionado == 1){
+        
+        DOWN1 = LoadTexture("assets/images/Game/Jugador/Run1.png");
+        DOWN2 = LoadTexture("assets/images/Game/Jugador/Run2.png");
+        DOWN3 = LoadTexture("assets/images/Game/Jugador/Run3.png");
+        DOWN4 = LoadTexture("assets/images/Game/Jugador/Run4.png");
+        DOWN5 = LoadTexture("assets/images/Game/Jugador/Run5.png");
+        DOWN6 = LoadTexture("assets/images/Game/Jugador/Run6.png");
+
+        LF1 = LoadTexture("assets/images/Game/Jugador/Run13.png");
+        LF2 = LoadTexture("assets/images/Game/Jugador/Run14.png");
+        LF3 = LoadTexture("assets/images/Game/Jugador/Run15.png");
+        LF4 = LoadTexture("assets/images/Game/Jugador/Run16.png");
+        LF5 = LoadTexture("assets/images/Game/Jugador/Run17.png");
+        LF6 = LoadTexture("assets/images/Game/Jugador/Run18.png");
+
+        UP1 = LoadTexture("assets/images/Game/Jugador/Run25.png");
+        UP2 = LoadTexture("assets/images/Game/Jugador/Run26.png");
+        UP3 = LoadTexture("assets/images/Game/Jugador/Run27.png");
+        UP4 = LoadTexture("assets/images/Game/Jugador/Run28.png");
+        UP5 = LoadTexture("assets/images/Game/Jugador/Run29.png");
+        UP6 = LoadTexture("assets/images/Game/Jugador/Run30.png");
+    }
+
+    if(personajeSeleccionado == 2){
+            
+        DOWN1 = LoadTexture("assets/images/Game/Jugador2/n1.png");
+        DOWN2 = LoadTexture("assets/images/Game/Jugador2/n2.png");
+        DOWN3 = LoadTexture("assets/images/Game/Jugador2/n3.png");
+        DOWN4 = LoadTexture("assets/images/Game/Jugador2/n4.png");
+        DOWN5 = LoadTexture("assets/images/Game/Jugador2/n5.png");
+        DOWN6 = LoadTexture("assets/images/Game/Jugador2/n6.png");
+
+        LF1 = LoadTexture("assets/images/Game/Jugador2/n7.png");
+        LF2 = LoadTexture("assets/images/Game/Jugador2/n8.png");
+        LF3 = LoadTexture("assets/images/Game/Jugador2/n9.png");
+        LF4 = LoadTexture("assets/images/Game/Jugador2/n10.png");
+        LF5 = LoadTexture("assets/images/Game/Jugador2/n11.png");
+        LF6 = LoadTexture("assets/images/Game/Jugador2/n12.png");
+
+        UP1 = LoadTexture("assets/images/Game/Jugador2/n13.png");
+        UP2 = LoadTexture("assets/images/Game/Jugador2/n14.png");
+        UP3 = LoadTexture("assets/images/Game/Jugador2/n15.png");
+        UP4 = LoadTexture("assets/images/Game/Jugador2/n16.png");
+        UP5 = LoadTexture("assets/images/Game/Jugador2/n17.png");
+        UP6 = LoadTexture("assets/images/Game/Jugador2/n18.png");
+    }
+}
     //RECURSOS
 void CargarTexturas() {
-    texturaJugador = LoadTexture("assets/images/Game/Jugador.png");
+    texturaJugador1 = LoadTexture("assets/images/Game/Jugador/Run3.png");
+    texturaJugador2 = LoadTexture("assets/images/Game/Jugador2/n3.png");
     texturaPared = LoadTexture("assets/images/Game/Pared.png");
     texturaPared2 = LoadTexture("assets/images/Game/Pared2.png");
     texturaPiso = LoadTexture("assets/images/Game/Piso.png");
@@ -461,27 +522,6 @@ void CargarTexturas() {
     texturaz = LoadTexture("assets/images/Game/Izq.png");
     texturad = LoadTexture("assets/images/Game/Der.png");
     texturaPlay = LoadTexture("assets/images/Menu/play.png");
-
-    DOWN1 = LoadTexture("assets/images/Game/Jugador/Run1.png");
-    DOWN2 = LoadTexture("assets/images/Game/Jugador/Run2.png");
-    DOWN3 = LoadTexture("assets/images/Game/Jugador/Run3.png");
-    DOWN4 = LoadTexture("assets/images/Game/Jugador/Run4.png");
-    DOWN5 = LoadTexture("assets/images/Game/Jugador/Run5.png");
-    DOWN6 = LoadTexture("assets/images/Game/Jugador/Run6.png");
-
-    LF1 = LoadTexture("assets/images/Game/Jugador/Run13.png");
-    LF2 = LoadTexture("assets/images/Game/Jugador/Run14.png");
-    LF3 = LoadTexture("assets/images/Game/Jugador/Run15.png");
-    LF4 = LoadTexture("assets/images/Game/Jugador/Run16.png");
-    LF5 = LoadTexture("assets/images/Game/Jugador/Run17.png");
-    LF6 = LoadTexture("assets/images/Game/Jugador/Run18.png");
-
-    UP1 = LoadTexture("assets/images/Game/Jugador/Run25.png");
-    UP2 = LoadTexture("assets/images/Game/Jugador/Run26.png");
-    UP3 = LoadTexture("assets/images/Game/Jugador/Run27.png");
-    UP4 = LoadTexture("assets/images/Game/Jugador/Run28.png");
-    UP5 = LoadTexture("assets/images/Game/Jugador/Run29.png");
-    UP6 = LoadTexture("assets/images/Game/Jugador/Run30.png");
 
     D1 = LoadTexture("assets/images/Game/D1.png");
     D2 = LoadTexture("assets/images/Game/D2.png");
@@ -1016,8 +1056,6 @@ void dibujarUIEnigma() {
     }
 }
 
-
-
     //DIBUJO
 void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (capa)
     if (matriz.empty()) return;                             // si la capa no existe, no hace nada
@@ -1350,7 +1388,7 @@ void InicializarObjetos(){
         llaveT, 3, {6,3}, false
     });
     objetosMapa.push_back({
-        llaveP, 4, {8,3}, false
+        llaveP, 4, {3,3}, false
     });
 }
     
@@ -1672,6 +1710,52 @@ void pantallaCarga(int progreso) {
     DrawRectangle(xBarra, 250, progreso * 5, 30, GREEN);
 }
 
+Pantalla SeleccionPersonaje(){
+
+    ClearBackground(BLACK);
+
+    DrawText("Elige quién explorará el interior de la mansión",
+        GetScreenWidth()/2 - 260, 150, 30, WHITE);
+    
+    DrawText("El otro explorará el exterior",
+        GetScreenWidth()/2 - 260, 200, 30, WHITE);
+
+    Rectangle P1 = {(float)GetScreenWidth()/2.0f - 570, (float)GetScreenHeight()/2.0f - 250, 420, 520};
+    Rectangle P2 = {(float)GetScreenWidth()/2.0f + 150, (float)GetScreenHeight()/2.0f - 250, 420, 520};
+    Vector2 mouse = GetMousePosition();
+    bool hover1 = CheckCollisionPointRec(mouse, P1);
+    bool hover2 = CheckCollisionPointRec(mouse, P2);
+    
+    DrawRectangleRec(P1, hover1 ? Color{255, 182, 193, 255} : Color{40,40,40,255});
+    DrawRectangleRec(P2, hover2 ? Color{0, 191, 255, 255} : Color{40,40,40,255});
+    DrawRectangleLinesEx(P1, 4, hover1 ? RED : DARKGRAY);
+    DrawRectangleLinesEx(P2, 4, hover2 ? BLUE : DARKGRAY);
+    Rectangle src1 = {0, 0, (float)texturaJugador1.width, (float)texturaJugador1.height};
+    Rectangle src2 = {0, 0, (float)texturaJugador2.width, (float)texturaJugador2.height};
+    Rectangle es1 = {P1.x + 40, P1.y + 40, P1.width - 80, P1.height - 140};
+    Rectangle es2 = {P2.x + 40, P2.y + 40, P2.width - 80, P2.height - 140};
+    Color cp1 = hover1 ? WHITE : Color{80, 80,80,255};
+    Color cp2 = hover2 ? WHITE : Color{80, 80,80,255};
+    DrawTexturePro(texturaJugador1, src1, es1, {0,0}, 0, cp1);
+    DrawTexturePro(texturaJugador2, src2, es2, {0,0}, 0, cp2);
+    DrawText("Putricia", P1.x + 55, P1.y + P1.height - 50, 28, hover1 ? WHITE : GRAY);  
+    DrawText("Lucio", P2.x + 65, P2.y + P2.height - 50, 28, hover2 ? WHITE : GRAY);  
+
+    if(hover1 && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        personajeSeleccionado = 1;
+        TexturasJugadores(1);
+        return JUEGO;
+    }
+
+    if(hover2 && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        personajeSeleccionado = 2;
+        TexturasJugadores(2);
+        return JUEGO;
+    }
+
+    return ELEGIRPERSONAJE;
+}
+
 Pantalla pantallaMenu() {
     ClearBackground(DARKBLUE);
 
@@ -1687,7 +1771,8 @@ Pantalla pantallaMenu() {
 
     if (CheckCollisionPointRec(GetMousePosition(), botonPLAY)) {
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            return JUEGO;
+            //return JUEGO;
+            return ELEGIRPERSONAJE;
         }
     }
     DrawRectangleRec(botonSALIR, RED);
