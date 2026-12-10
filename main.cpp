@@ -10,7 +10,7 @@
 #include <queue>
 #include <algorithm>
 #define PL_MPEG_IMPLEMENTATION
-#include "libs/pl_mpeg/pl_mpeg.h"
+//#include "libs/pl_mpeg/pl_mpeg.h"
 using namespace std;
 
 
@@ -273,7 +273,8 @@ int main() {
     camara.rotation = 0.0f;
 
     //Audio
-    musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
+    //musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
+    musicaFondo = LoadMusicStream("assets/sounds/ajio.mp3");
     musicaFondo.looping = true;
     SetMusicVolume(musicaFondo, 0.5f);
     PlayMusicStream(musicaFondo);
