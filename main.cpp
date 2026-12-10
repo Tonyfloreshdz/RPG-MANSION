@@ -378,6 +378,9 @@ Texture2D mimic1;
 Texture2D mimic2;
 Texture2D mimic3;
 
+Font fuenteDiario;
+Font fuenteNotas;
+
 items llaveC;
 items llaveD;
 items llaveT;
@@ -435,6 +438,7 @@ int main() {
             CloseWindow();
         }
         BeginDrawing();
+        DrawTexture(texturaCursor, (int)mouse.x, (int)mouse.y, WHITE);
         switch (PantallaActual) {
             case CARGA:
                 progreso++;
@@ -612,6 +616,9 @@ void CargarTexturas() {
     mimic1 = LoadTexture("assets/images/Game/mimic1.png");
     mimic2 = LoadTexture("assets/images/Game/mimic2.png");
     mimic3 = LoadTexture("assets/images/Game/mimic3.png");
+
+    fuenteDiario = LoadFontEx("assets/Media/TELETYPE1945-1985.ttf", 48, 0, 0);
+    fuenteNotas = LoadFontEx("assets/Media/DK Crayon Crumble.ttf", 20, 0, 0);
     llaveC = {"Llave corazón", "Una llave en forma de corazón", LoadTexture("assets/images/Game/llave1.png"), 100};
     llaveD = {"Llave diamante", "Una llave en forma de diamante", LoadTexture("assets/images/Game/llave2.png"), 100};
     llaveT = {"llave trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 100};
@@ -1423,8 +1430,8 @@ string LeerNota(const string& ruta){
 // Secciones
 void Codex(Rectangle dstDiario){
     
-    DrawText("Codex", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
-    DrawText(codex[paginaCodex].tituloC.c_str(), (int)dstDiario.x + 100, (int)dstDiario.y + 90, 30, DARKBLUE);
+    DrawTextEx(fuenteDiario, "CODEX", {dstDiario.x + 320.0f, dstDiario.y + 70.0f}, 100.0f, 1.0f, Color{65, 54, 39, 255});
+    DrawTextEx(fuenteNotas, codex[paginaCodex].tituloC.c_str(), {dstDiario.x + 100, dstDiario.y + 200}, 40, 1.0f, BROWN);
     string textoC = LeerNota(codex[paginaCodex].texto);
     Rectangle FlechaIzq = {0.0f, 0.0f, (float)texturaFlechaDiario.width, (float)texturaFlechaDiario.height};
     Rectangle BIzq = {dstDiario.x + 10, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
@@ -1434,14 +1441,7 @@ void Codex(Rectangle dstDiario){
     DrawTexturePro(texturaFlechaDiario, FlechaDer, BDer, {0.0f,0.0f}, 0.0f, WHITE);
     //DrawRectangleRec(BIzq, RED);
     //DrawRectangleRec(BDer, RED);
-    DrawTextEx(
-        GetFontDefault(),
-        textoC.c_str(),
-        {(float)(dstDiario.x + 120), (float)(dstDiario.y + 140)},
-        25,
-        1,
-        BLACK
-    );
+    DrawTextEx(fuenteNotas, textoC.c_str(), {(float)(dstDiario.x + 120), (float)(dstDiario.y + 300)}, 30, 1, BLACK);
 
     if(CheckCollisionPointRec(GetMousePosition(), BIzq)){
 
@@ -1471,7 +1471,7 @@ void Codex(Rectangle dstDiario){
 
 void Personajes(Rectangle dstDiario){
 
-    DrawText("Personajes", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+    DrawTextEx(fuenteDiario, "PERSONAJES", {dstDiario.x + 180.0f, dstDiario.y + 70.0f}, 100.0f, 1.0f, Color{65, 54, 39, 255});
 
 }
 
@@ -1532,8 +1532,8 @@ void InicializarObjetos(){
     
 void Inventario(Rectangle dstDiario){
 
-    float iniciox = dstDiario.x + dstDiario.width * 0.18f;
-    float inicioy = dstDiario.y + dstDiario.height * 0.15f;
+    float iniciox = dstDiario.x + dstDiario.width * 0.13f;
+    float inicioy = dstDiario.y + dstDiario.height * 0.180f;
     float areaAncho = dstDiario.width * 0.70f;
     float areaAlto = dstDiario.height * 0.70f;
     float espacio = dstDiario.width * 0.012f;
@@ -1542,10 +1542,10 @@ void Inventario(Rectangle dstDiario){
     const int  columnas = 4;
     const int filas = 5;
 
-    Color vacio = {233, 214, 179, 255};
-    Color ocupado = {198, 163, 119, 255};
+    Color vacio = {197, 187, 174, 255};
+    Color ocupado = {185, 169, 147, 255};
 
-    DrawText("Inventario", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+    DrawTextEx(fuenteDiario, "ITEMS", {dstDiario.x + 350.0f, dstDiario.y + 70.0f}, 100.0f, 1.0f, Color{65, 54, 39, 255});
 
     sort(InventarioDentro.begin(), InventarioDentro.end(),[](const items& a, const items& b){return a.prioridad > b.prioridad;});
     //if(InventarioFuera.empty() && InventarioDentro.empty()){
@@ -1587,7 +1587,7 @@ void Inventario(Rectangle dstDiario){
 
 void Notas(Rectangle dstDiario){
 
-    DrawText("Notas", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+    DrawTextEx(fuenteDiario, "NOTAS", {dstDiario.x + 350.0f, dstDiario.y + 70.0f}, 100.0f, 1.0f, Color{65, 54, 39, 255});
 
 }
 
