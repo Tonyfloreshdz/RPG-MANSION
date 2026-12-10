@@ -9,11 +9,14 @@
 
 using namespace std;
 
-#define ACTIVAR_ZONA_EXTRA 1
+// =========================================================================
+// INTERRUPTOR DE ZONA EXPERIMENTAL (0 = Codigo limpio para el equipo)
+// =========================================================================
+#define ACTIVAR_ZONA_EXTRA 0
 
 const int tamanoCelda = 80;
 
-// Camara (inicializada completa para evitar warnings)
+// Camara
 Camera2D camara = { {0.0f, 0.0f}, {0.0f, 0.0f}, 0.0f, 1.0f };
 Vector2 camaraActual = { 0.0f, 0.0f };
 bool camaraInicializada = false;
@@ -37,39 +40,77 @@ enum Direccion { NINGUNA, ARRIBA, ABAJO, IZQUIERDA, DERECHA };
 Direccion direccionJugador = ABAJO;
 Direccion direccionSiguiente = NINGUNA;
 
+// =========================================================================
+// ESTRUCTURAS MODULARES (FACILES DE MOVER DE COORDENADA EN CUALQUIER MAPA)
+// =========================================================================
 struct Tamano { int filas; int columnas; };
 struct Pos { int x, y; };
-struct Puerta { Pos pos; int mapaDestino; Pos llegada; };
 
+struct Puerta {
+    Pos pos;            // Coordenada de la puerta en este mapa
+    int mapaDestino;    // A que mapa lleva
+    Pos llegada;        // Coordenada donde aparece el jugador
+    bool abierta = true;// Estado individual de ESTA puerta
+};
+
+// 1. Notas con pistas repartidas por el mapa
+struct NotaPista {
+    Pos pos;
+    string titulo;
+    string contenido;
+};
+
+// 2. Enigma de preguntas/acertijos (abre una puerta especifica)
 struct Enigma {
     bool existe = false;
     bool resuelto = false;
     Pos pos = {0, 0};
+    int indicePuertaAbre = 0; // Que puerta de mapa.puertas abre al resolverse
     string pregunta;
     string opciones[3];
     int respuestaCorrecta = 0;
 };
 
-#if ACTIVAR_ZONA_EXTRA
-enum TipoMinijuego {
-    MINIJUEGO_NINGUNO = 0,
-    MINIJUEGO_GANZUA = 1,
-    MINIJUEGO_MEMORIA = 2
+// 3. Enigma de Palancas en secuencia (estilo Resident Evil)
+struct EnigmaPalancas {
+    bool existe = false;
+    bool resuelto = false;
+    int indicePuertaAbre = 0;
+    vector<Pos> posiciones;     // Coordenadas de cada palanca
+    vector<bool> activadas;     // Estado visual de cada palanca
+    vector<int> ordenCorrecto;  // Ej: {1, 2, 0} -> Palanca 2, luego 3, luego 1
+    vector<int> progresoActual; // Orden que lleva el jugador
 };
 
+// 4. Enigma de recoger objeto y ponerlo en una base/pedestal
+struct EnigmaPedestal {
+    bool existe = false;
+    bool objetoRecogido = false;
+    bool resuelto = false;
+    Pos posObjeto = {0, 0};
+    Pos posBase = {0, 0};
+    string nombreObjeto = "Llave Antigua";
+    int indicePuertaAbre = 0;
+};
+
+#if ACTIVAR_ZONA_EXTRA
+enum TipoMinijuego { MINIJUEGO_NINGUNO = 0, MINIJUEGO_GANZUA = 1, MINIJUEGO_MEMORIA = 2 };
 struct DesafioSala {
     TipoMinijuego tipo = MINIJUEGO_NINGUNO;
     Pos pos = {0, 0};
-    int dificultad = 1; // 1 = Facil, 2 = Medio, 3 = Dificil
+    int dificultad = 1;
     bool completado = false;
 };
 #endif
 
 struct Mapa {
-    vector<vector<int>> celdas; // 0=piso, 1=pared, 2=puerta, 3=pared2, 4=der, 5=izq, 6=enigma, 7=ganzua, 8=memoria
+    // 0=piso, 1=pared, 2=puerta, 3=pared2, 4=der, 5=izq, 6=enigma, 7=nota, 8=palanca, 9=objeto/base
+    vector<vector<int>> celdas;
     vector<Puerta> puertas;
-    bool puertaAbierta = true;
+    vector<NotaPista> notas;
     Enigma enigma;
+    EnigmaPalancas palancas;
+    EnigmaPedestal pedestal;
 #if ACTIVAR_ZONA_EXTRA
     DesafioSala desafio;
 #endif
@@ -81,7 +122,10 @@ Pos jugadorPos = {1, 1};
 Vector2 jugadorPixeles = {80, 80};
 bool jugadorMoviendose = false;
 
+// UI de lectura (Enigmas y Notas)
 bool mostrandoEnigma = false;
+int notaAbiertaIdx = -1;
+
 string mensajeFeedback = "";
 float tiempoFeedback = 0.0f;
 Color colorFeedback = GREEN;
@@ -89,33 +133,21 @@ Color colorFeedback = GREEN;
 void mostrarAviso(const string& msg, Color col = GREEN) {
     mensajeFeedback = msg;
     colorFeedback = col;
-    tiempoFeedback = 2.8f;
+    tiempoFeedback = 3.0f;
 }
 
-// =========================================================================
-// VARIABLES DE TU ZONA SECRETA (MINIJUEGOS + MODDER CON INVENTARIO CREATIVO)
-// =========================================================================
 #if ACTIVAR_ZONA_EXTRA
 bool modoModder = false;
 bool noclipActivo = false;
-int slotSeleccionado = 1; // 0..8 en la barra creativa (hotbar)
+int slotSeleccionado = 1;
 Pos celdaHover = {0, 0};
-
-// Estado activo de minijuegos
 bool jugandoMinijuego = false;
-
-// Variables Ganzua (Timing)
 float cursorGanzua = 0.0f;
-int dirGanzua = 1;
-int aciertosGanzua = 0;
-
-// Variables Memoria (Simon Dice)
+int dirGanzua = 1, aciertosGanzua = 0;
 vector<int> secuenciaMemoria;
-int pasoMostrarMemoria = 0;
+int pasoMostrarMemoria = 0, indiceInputMemoria = 0, botonIluminado = -1;
 float timerMemoria = 0.0f;
 bool mostrandoSecuencia = true;
-int indiceInputMemoria = 0;
-int botonIluminado = -1;
 #endif
 
 //-----------------------
@@ -124,9 +156,7 @@ int botonIluminado = -1;
 void pantallaCarga(int prog) {
     ClearBackground(BLACK);
     const char *texto = "CARGANDO...";
-    int x = (GetScreenWidth() - MeasureText(texto, 40)) / 2;
-    DrawText(texto, x, 150, 40, WHITE);
-
+    DrawText(texto, (GetScreenWidth() - MeasureText(texto, 40)) / 2, 150, 40, WHITE);
     int anchoBarra = 500;
     int xBarra = (GetScreenWidth() - anchoBarra) / 2;
     DrawRectangle(xBarra, 250, anchoBarra, 30, DARKGRAY);
@@ -136,8 +166,7 @@ void pantallaCarga(int prog) {
 Pantalla pantallaMenu() {
     ClearBackground(DARKBLUE);
     const char *texto = "MENU PRINCIPAL";
-    int x = (GetScreenWidth() - MeasureText(texto, 40)) / 2;
-    DrawText(texto, x, 150, 40, WHITE);
+    DrawText(texto, (GetScreenWidth() - MeasureText(texto, 40)) / 2, 150, 40, WHITE);
 
     Rectangle botonPLAY = {300, 200, 200, 50};
     Rectangle botonSALIR = {300, 300, 200, 50};
@@ -205,51 +234,78 @@ bool mismaPosicion(Pos a, Pos b) { return (a.x == b.x && a.y == b.y); }
 Tamano obtenerTamano(const Mapa& m) { return { (int)m.celdas.size(), (int)m.celdas[0].size() }; }
 Vector2 celdaAPixeles(Pos c) { return { (float)(c.x * tamanoCelda), (float)(c.y * tamanoCelda) }; }
 
-void agregarPuerta(int numMapa, Pos pos, int destino, Pos llegada) {
-    listaMapas[numMapa].puertas.push_back({ pos, destino, llegada });
+void agregarPuerta(int numMapa, Pos pos, int destino, Pos llegada, bool abiertaInicial = true) {
+    listaMapas[numMapa].puertas.push_back({ pos, destino, llegada, abiertaInicial });
+}
+
+void abrirPuertaDeMapa(int numMapa, int indicePuerta) {
+    if (indicePuerta >= 0 && indicePuerta < (int)listaMapas[numMapa].puertas.size()) {
+        listaMapas[numMapa].puertas[indicePuerta].abierta = true;
+    }
 }
 
 void MapasJuego() {
-#if ACTIVAR_ZONA_EXTRA
-    listaMapas.resize(6); // 0,1,2 del equipo + 3,4,5 de tu zona de desafios
-#else
-    listaMapas.resize(3); // Solo los 3 mapas del equipo
-#endif
+    listaMapas.resize(3);
 
-    // === MAPAS DEL EQUIPO (0, 1 y 2) ===
+    // =====================================================================
+    // MAPA 0: Sala inicial con Nota de Pista + Enigma + Puerta derecha
+    // =====================================================================
     listaMapas[0].celdas = {
         {5,1,1,3,1,1,3,1,1,4},
-        {5,0,0,0,0,0,0,0,0,4},
+        {5,0,7,0,0,0,0,0,0,4}, // '7' en (2,1) = Nota con pista
         {5,0,1,1,0,0,1,0,0,4},
-        {5,0,0,0,6,0,1,0,0,4},
-        {5,0,1,0,0,0,0,0,0,2},
+        {5,0,0,0,6,0,1,0,0,4}, // '6' en (4,3) = Enigma
+        {5,0,1,0,0,0,0,0,0,2}, // '2' en (9,4) = Puerta derecha (indice 0)
         {5,0,1,0,1,1,0,1,0,4},
         {5,0,0,0,0,0,0,1,0,4},
         {5,0,1,1,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,4},
         {5,1,1,1,1,1,1,1,1,4}
     };
-    listaMapas[0].puertaAbierta = false;
+    agregarPuerta(0, {9, 4}, 1, {1, 2}, false); // Puerta derecha empieza CERRADA
+
+    listaMapas[0].notas.push_back({
+        {2, 1},
+        "NOTA ARRUGADA EN EL SUELO",
+        "El guardian de esta sala mide el tiempo sin hilos ni tela;\nsus manecillas giran sin parar sobre doce numeros."
+    });
+
     listaMapas[0].enigma = {
-        true, false, {4, 3},
+        true, false, {4, 3}, 0, // Abre la puerta indice 0 (la de la derecha)
         "Tengo agujas pero no coso, tengo numeros pero no cuento. ¿Que soy?",
         {"1) Un reloj", "2) Un cactus", "3) Una brujula"}, 0
     };
 
+    // =====================================================================
+    // MAPA 1: Pasillo con Nota de Pista + Enigma de 3 Palancas en Secuencia
+    // =====================================================================
     listaMapas[1].celdas = {
         {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
-        {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
-        {2,0,0,0,1,0,0,0,0,6,0,1,0,0,0,0,0,0,0,2},
+        {1,0,0,7,0,0,8,0,0,0,8,0,0,0,8,0,0,0,0,1}, // '7'=Nota en (3,1) | '8'=Palancas en (6,1), (10,1), (14,1)
+        {2,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,2}, // Puerta izq (0,2) abierta | Puerta der (19,2) cerrada
         {1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1},
         {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}
     };
-    listaMapas[1].puertaAbierta = false;
-    listaMapas[1].enigma = {
-        true, false, {9, 2},
-        "Cuanto mas quitas, mas grande me vuelvo. ¿Que soy?",
-        {"1) Una deuda", "2) Un agujero", "3) El silencio"}, 1
+    agregarPuerta(1, {0, 2},  0, {8, 4}, true);  // Indice 0: Regreso al Mapa 0 (siempre abierta)
+    agregarPuerta(1, {19, 2}, 2, {1, 1}, false); // Indice 1: Avance al Mapa 2 (cerrada hasta resolver palancas)
+
+    listaMapas[1].notas.push_back({
+        {3, 1},
+        "BITACORA DEL MECANICO",
+        "Para abrir la compuerta del fondo, acciona las palancas en orden:\nPrimero la del CENTRO (2), luego la de la DERECHA (3),\ny por ultimo la de la IZQUIERDA (1)."
+    });
+
+    listaMapas[1].palancas = {
+        true, false, 1, // Abre la puerta indice 1 (la de la derecha)
+        { {6, 1}, {10, 1}, {14, 1} }, // Coordenadas faciles de mover
+        { false, false, false },
+        { 1, 2, 0 }, // Orden: indice 1 (Centro), indice 2 (Derecha), indice 0 (Izquierda)
+        {}
     };
 
+    // =====================================================================
+    // MAPA 2: Laberinto final con Enigma de Objeto -> Base/Pedestal
+    // =====================================================================
     listaMapas[2].celdas = {
         {5,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,3,1,1,4},
         {2,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,4},
@@ -292,61 +348,17 @@ void MapasJuego() {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
+    agregarPuerta(2, {0, 1},   1, {18, 2}, true);  // Indice 0: Regreso al Mapa 1
+    agregarPuerta(2, {39, 37}, 0, {1, 1},  false); // Indice 1: Salida final (cerrada)
 
-    agregarPuerta(0, {9, 4}, 1, {1, 2});
-    agregarPuerta(1, {0, 2}, 0, {8, 4});
-    agregarPuerta(1, {19, 2}, 2, {1, 1});
-    agregarPuerta(2, {0, 1}, 1, {18, 2});
-
-#if ACTIVAR_ZONA_EXTRA
-    // === TU ZONA SECRETA: 3 SALAS DE DESAFIOS PROGRESIVOS (SALAS 3, 4 Y 5) ===
-
-    // SALA 3 (Nivel 1: Ganzua Facil)
-    listaMapas[3].celdas = {
-        {5,1,1,3,1,1,3,1,1,3,1,1,4},
-        {5,0,0,0,0,0,0,0,0,0,0,0,4},
-        {5,0,1,1,0,0,0,0,1,1,0,0,4},
-        {5,0,0,0,0,7,0,0,0,0,0,2,4}, // '7' en (5,3) = Ganzua Nv.1
-        {5,0,1,1,0,0,0,0,1,1,0,0,4},
-        {5,0,0,0,0,0,0,0,0,0,0,0,4},
-        {5,1,1,1,1,1,1,1,1,1,1,1,4}
+    // Enigma de Objeto en Base dentro del Mapa 2 (coordenadas faciles de cambiar)
+    listaMapas[2].pedestal = {
+        true, false, false,
+        {3, 1},   // Donde se recoge la Llave Maestra
+        {37, 37}, // Donde esta la base junto a la puerta final
+        "Llave de la Boveda",
+        1         // Abre la puerta indice 1 (la salida final)
     };
-    listaMapas[3].puertaAbierta = false;
-    listaMapas[3].desafio = { MINIJUEGO_GANZUA, {5, 3}, 1, false };
-
-    // SALA 4 (Nivel 2: Memoria de Secuencia)
-    listaMapas[4].celdas = {
-        {5,1,1,3,1,1,3,1,1,3,1,1,3,1,4},
-        {5,0,0,0,1,0,0,0,0,1,0,0,0,0,4},
-        {5,0,0,0,0,0,1,1,0,0,0,0,0,0,4},
-        {2,0,0,0,0,0,8,0,0,0,0,0,0,2,4}, // '8' en (6,3) = Memoria Nv.2
-        {5,0,0,0,0,0,1,1,0,0,0,0,0,0,4},
-        {5,0,0,0,1,0,0,0,0,1,0,0,0,0,4},
-        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
-    };
-    listaMapas[4].puertaAbierta = false;
-    listaMapas[4].desafio = { MINIJUEGO_MEMORIA, {6, 3}, 2, false };
-
-    // SALA 5 (Nivel 3: Ganzua Dificil / Maestra)
-    listaMapas[5].celdas = {
-        {5,1,1,3,1,1,3,1,1,3,1,1,3,1,3,1,4},
-        {5,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,4},
-        {5,0,1,1,0,1,0,1,1,0,1,0,1,1,0,0,4},
-        {2,0,0,0,0,0,0,7,0,0,0,0,0,0,0,2,4}, // '7' en (7,3) = Ganzua Nv.3
-        {5,0,1,1,0,1,0,1,1,0,1,0,1,1,0,0,4},
-        {5,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,4},
-        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
-    };
-    listaMapas[5].puertaAbierta = false;
-    listaMapas[5].desafio = { MINIJUEGO_GANZUA, {7, 3}, 3, false };
-
-    // Conexion entre tus 3 salas
-    agregarPuerta(3, {11, 3}, 4, {1, 3});
-    agregarPuerta(4, {0, 3},  3, {10, 3});
-    agregarPuerta(4, {13, 3}, 5, {1, 3});
-    agregarPuerta(5, {0, 3},  4, {12, 3});
-    agregarPuerta(5, {15, 3}, 0, {1, 1}); // Al ganar la sala final regresa al inicio
-#endif
 }
 
 //-----------------------
@@ -361,24 +373,29 @@ bool moverHaciaObjetivo(Vector2& posActual, Vector2 objetivo, float vel) {
     return (posActual.x == objetivo.x && posActual.y == objetivo.y);
 }
 
-bool esTransitable(const Mapa& m, Pos p, bool puertaAbierta) {
+bool esTransitable(const Mapa& m, Pos p) {
     Tamano t = obtenerTamano(m);
     if (p.x < 0 || p.y < 0 || p.x >= t.columnas || p.y >= t.filas) return false;
 
-#if ACTIVAR_ZONA_EXTRA
-    if (modoModder && noclipActivo) return true;
-#endif
-
     int c = m.celdas[p.y][p.x];
     if (c == 1 || c == 3 || c == 4 || c == 5) return false;
-    if (c == 2 && !puertaAbierta) return false;
+
+    // Verificar si la celda es una puerta individual cerrada
+    if (c == 2) {
+        for (int i = 0; i < (int)m.puertas.size(); i++) {
+            if (mismaPosicion(p, m.puertas[i].pos)) {
+                return m.puertas[i].abierta;
+            }
+        }
+        return false;
+    }
     return true;
 }
 
 void revisarPuerta() {
     Mapa& m = listaMapas[mapaActual];
     for (int i = 0; i < (int)m.puertas.size(); i++) {
-        if (mismaPosicion(jugadorPos, m.puertas[i].pos)) {
+        if (mismaPosicion(jugadorPos, m.puertas[i].pos) && m.puertas[i].abierta) {
             mapaActual = m.puertas[i].mapaDestino;
             jugadorPos = m.puertas[i].llegada;
             jugadorPixeles = celdaAPixeles(jugadorPos);
@@ -410,7 +427,7 @@ void moverJugador() {
         else if (direccionJugador == IZQUIERDA) nueva.x--;
         else if (direccionJugador == DERECHA) nueva.x++;
 
-        if (esTransitable(m, nueva, m.puertaAbierta)) {
+        if (esTransitable(m, nueva)) {
             jugadorPos = nueva;
             jugadorMoviendose = true;
         }
@@ -444,21 +461,46 @@ void moverJugador() {
     }
 }
 
-//-----------------------
-//   SISTEMA DE ENIGMAS (EQUIPO)
-//-----------------------
+// =========================================================================
+// INTERACCION CON NOTAS, ENIGMAS, PALANCAS Y PEDESTALES
+// =========================================================================
+int obtenerNotaCercana() {
+    Mapa& m = listaMapas[mapaActual];
+    for (int i = 0; i < (int)m.notas.size(); i++) {
+        if ((abs(jugadorPos.x - m.notas[i].pos.x) + abs(jugadorPos.y - m.notas[i].pos.y)) <= 1) return i;
+    }
+    return -1;
+}
+
 bool jugadorCercaDeEnigma() {
     Enigma& e = listaMapas[mapaActual].enigma;
     if (!e.existe || e.resuelto) return false;
     return (abs(jugadorPos.x - e.pos.x) + abs(jugadorPos.y - e.pos.y)) <= 1;
 }
 
-void manejarEnigma() {
-    Enigma& e = listaMapas[mapaActual].enigma;
-    if (!mostrandoEnigma && jugadorCercaDeEnigma() && IsKeyPressed(KEY_E)) {
-        mostrandoEnigma = true;
+int obtenerPalancaCercana() {
+    EnigmaPalancas& p = listaMapas[mapaActual].palancas;
+    if (!p.existe || p.resuelto) return -1;
+    for (int i = 0; i < (int)p.posiciones.size(); i++) {
+        if ((abs(jugadorPos.x - p.posiciones[i].x) + abs(jugadorPos.y - p.posiciones[i].y)) <= 1) return i;
     }
+    return -1;
+}
+
+void manejarInteraccionesEnigmas() {
+    Mapa& m = listaMapas[mapaActual];
+
+    // 1. Si hay una nota abierta, cerrarla con Q o E
+    if (notaAbiertaIdx != -1) {
+        if (IsKeyPressed(KEY_Q) || IsKeyPressed(KEY_E) || IsKeyPressed(KEY_SPACE)) {
+            notaAbiertaIdx = -1;
+        }
+        return;
+    }
+
+    // 2. Si hay un enigma de texto abierto
     if (mostrandoEnigma) {
+        Enigma& e = m.enigma;
         int eleccion = -1;
         if (IsKeyPressed(KEY_ONE) || IsKeyPressed(KEY_KP_1)) eleccion = 0;
         if (IsKeyPressed(KEY_TWO) || IsKeyPressed(KEY_KP_2)) eleccion = 1;
@@ -468,363 +510,132 @@ void manejarEnigma() {
         if (eleccion != -1) {
             if (eleccion == e.respuestaCorrecta) {
                 e.resuelto = true;
-                listaMapas[mapaActual].puertaAbierta = true;
+                abrirPuertaDeMapa(mapaActual, e.indicePuertaAbre);
                 mostrandoEnigma = false;
-                mostrarAviso("¡Enigma resuelto! La puerta se ha abierto.", GREEN);
+                mostrarAviso("¡Enigma resuelto! Se ha desbloqueado la puerta.", GREEN);
             } else {
-                mostrarAviso("Respuesta incorrecta. Intenta de nuevo.", RED);
+                mostrarAviso("Respuesta incorrecta. Lee las pistas e intenta de nuevo.", RED);
+            }
+        }
+        return;
+    }
+
+    // 3. Interaccion con tecla [E] en el mundo
+    if (IsKeyPressed(KEY_E)) {
+        // A) Leer nota cercana
+        int idxNota = obtenerNotaCercana();
+        if (idxNota != -1) {
+            notaAbiertaIdx = idxNota;
+            return;
+        }
+
+        // B) Abrir enigma de texto
+        if (jugadorCercaDeEnigma()) {
+            mostrandoEnigma = true;
+            return;
+        }
+
+        // C) Accionar palanca cercana
+        int idxPalanca = obtenerPalancaCercana();
+        if (idxPalanca != -1) {
+            EnigmaPalancas& p = m.palancas;
+            if (p.activadas[idxPalanca]) {
+                mostrarAviso("Esta palanca ya esta bajada.", YELLOW);
+                return;
+            }
+
+            p.activadas[idxPalanca] = true;
+            p.progresoActual.push_back(idxPalanca);
+
+            int paso = (int)p.progresoActual.size() - 1;
+            if (p.progresoActual[paso] != p.ordenCorrecto[paso]) {
+                // Orden equivocado -> Reiniciar todas las palancas
+                for (int k = 0; k < (int)p.activadas.size(); k++) p.activadas[k] = false;
+                p.progresoActual.clear();
+                mostrarAviso("¡Secuencia incorrecta! Las palancas volvieron a su posicion.", RED);
+            } else if (p.progresoActual.size() == p.ordenCorrecto.size()) {
+                // Secuencia completada
+                p.resuelto = true;
+                abrirPuertaDeMapa(mapaActual, p.indicePuertaAbre);
+                mostrarAviso("¡Mecanismo activado! La puerta del fondo se ha abierto.", LIME);
+            } else {
+                mostrarAviso(TextFormat("Palanca %d activada (%d/%d)...", idxPalanca + 1, (int)p.progresoActual.size(), (int)p.ordenCorrecto.size()), SKYBLUE);
+            }
+            return;
+        }
+
+        // D) Recoger objeto o colocarlo en base/pedestal
+        EnigmaPedestal& ped = m.pedestal;
+        if (ped.existe && !ped.resuelto) {
+            if (!ped.objetoRecogido && (abs(jugadorPos.x - ped.posObjeto.x) + abs(jugadorPos.y - ped.posObjeto.y)) <= 1) {
+                ped.objetoRecogido = true;
+                mostrarAviso("Recogiste: " + ped.nombreObjeto, GOLD);
+                return;
+            }
+            if ((abs(jugadorPos.x - ped.posBase.x) + abs(jugadorPos.y - ped.posBase.y)) <= 1) {
+                if (ped.objetoRecogido) {
+                    ped.resuelto = true;
+                    abrirPuertaDeMapa(mapaActual, ped.indicePuertaAbre);
+                    mostrarAviso("¡" + ped.nombreObjeto + " colocada! Puerta desbloqueada.", LIME);
+                } else {
+                    mostrarAviso("Falta un objeto para activar este pedestal...", YELLOW);
+                }
+                return;
             }
         }
     }
 }
 
-void dibujarUIEnigma() {
-    if (!mostrandoEnigma && jugadorCercaDeEnigma()) {
-        DrawRectangle(GetScreenWidth() / 2 - 180, GetScreenHeight() - 130, 360, 40, Fade(BLACK, 0.8f));
-        DrawText("Presiona [E] para examinar el enigma", GetScreenWidth() / 2 - 165, GetScreenHeight() - 120, 18, YELLOW);
+void dibujarUIEnigmasYNotas() {
+    Mapa& m = listaMapas[mapaActual];
+    int cx = GetScreenWidth() / 2;
+    int h = GetScreenHeight();
+
+    // Prompts contextuales abajo
+    if (notaAbiertaIdx == -1 && !mostrandoEnigma) {
+        string avisoAccion = "";
+        if (obtenerNotaCercana() != -1) avisoAccion = "Presiona [E] para leer la nota";
+        else if (jugadorCercaDeEnigma()) avisoAccion = "Presiona [E] para examinar el enigma";
+        else if (obtenerPalancaCercana() != -1) avisoAccion = "Presiona [E] para accionar la palanca";
+        else if (m.pedestal.existe && !m.pedestal.resuelto) {
+            if (!m.pedestal.objetoRecogido && (abs(jugadorPos.x - m.pedestal.posObjeto.x) + abs(jugadorPos.y - m.pedestal.posObjeto.y)) <= 1)
+                avisoAccion = "Presiona [E] para recoger " + m.pedestal.nombreObjeto;
+            else if ((abs(jugadorPos.x - m.pedestal.posBase.x) + abs(jugadorPos.y - m.pedestal.posBase.y)) <= 1)
+                avisoAccion = "Presiona [E] para examinar el pedestal";
+        }
+
+        if (!avisoAccion.empty()) {
+            int w = MeasureText(avisoAccion.c_str(), 18) + 40;
+            DrawRectangle(cx - w / 2, h - 125, w, 40, Fade(BLACK, 0.85f));
+            DrawText(avisoAccion.c_str(), cx - w / 2 + 20, h - 114, 18, YELLOW);
+        }
     }
 
+    // Ventana de Nota abierta
+    if (notaAbiertaIdx != -1) {
+        NotaPista& n = m.notas[notaAbiertaIdx];
+        int w = 720, boxH = 260;
+        int x = cx - w / 2, y = h / 2 - boxH / 2;
+        DrawRectangle(x, y, w, boxH, Fade(BEIGE, 0.96f));
+        DrawRectangleLinesEx({(float)x, (float)y, (float)w, (float)boxH}, 4, DARKBROWN);
+        DrawText(n.titulo.c_str(), x + 25, y + 20, 22, DARKBROWN);
+        DrawText(n.contenido.c_str(), x + 25, y + 70, 20, BLACK);
+        DrawText("Presiona [E] o [Q] para guardar la nota", x + 25, y + 220, 16, DARKGRAY);
+    }
+
+    // Ventana de Enigma de texto
     if (mostrandoEnigma) {
-        Enigma& e = listaMapas[mapaActual].enigma;
-        int w = 760, h = 300;
-        int x = (GetScreenWidth() - w) / 2;
-        int y = (GetScreenHeight() - h) / 2;
-        DrawRectangle(x, y, w, h, Fade(DARKBLUE, 0.95f));
-        DrawRectangleLinesEx({(float)x, (float)y, (float)w, (float)h}, 3, GOLD);
+        Enigma& e = m.enigma;
+        int w = 760, boxH = 300;
+        int x = cx - w / 2, y = h / 2 - boxH / 2;
+        DrawRectangle(x, y, w, boxH, Fade(DARKBLUE, 0.95f));
+        DrawRectangleLinesEx({(float)x, (float)y, (float)w, (float)boxH}, 3, GOLD);
         DrawText("ENIGMA DE LA SALA", x + 20, y + 20, 24, GOLD);
         DrawText(e.pregunta.c_str(), x + 20, y + 65, 20, WHITE);
         for (int i = 0; i < 3; i++) DrawText(e.opciones[i].c_str(), x + 40, y + 125 + (i * 35), 22, LIGHTGRAY);
         DrawText("Presiona [1], [2] o [3] para responder  |  [Q] para salir", x + 20, y + 255, 16, GRAY);
     }
 }
-
-// =========================================================================
-// LOGICA DE TU ZONA SECRETA: MINIJUEGOS PROGRESIVOS Y MODDER CREATIVO
-// =========================================================================
-#if ACTIVAR_ZONA_EXTRA
-
-bool jugadorCercaDeDesafio() {
-    DesafioSala& d = listaMapas[mapaActual].desafio;
-    if (d.tipo == MINIJUEGO_NINGUNO || d.completado) return false;
-    return (abs(jugadorPos.x - d.pos.x) + abs(jugadorPos.y - d.pos.y)) <= 1;
-}
-
-void iniciarMinijuego(DesafioSala& d) {
-    jugandoMinijuego = true;
-    if (d.tipo == MINIJUEGO_GANZUA) {
-        cursorGanzua = 0.0f;
-        dirGanzua = 1;
-        aciertosGanzua = 0;
-    } else if (d.tipo == MINIJUEGO_MEMORIA) {
-        secuenciaMemoria.clear();
-        int longitud = 2 + d.dificultad; // Nv.1=3, Nv.2=4, Nv.3=5
-        for (int i = 0; i < longitud; i++) {
-            secuenciaMemoria.push_back(GetRandomValue(0, 3));
-        }
-        pasoMostrarMemoria = 0;
-        timerMemoria = 0.6f;
-        mostrandoSecuencia = true;
-        indiceInputMemoria = 0;
-        botonIluminado = -1;
-    }
-}
-
-void manejarMinijuego() {
-    DesafioSala& d = listaMapas[mapaActual].desafio;
-
-    // Atajo secreto F2 para entrar directo a tu zona de salas progresivas
-    if (IsKeyPressed(KEY_F2)) {
-        mapaActual = 3;
-        jugadorPos = {1, 3};
-        jugadorPixeles = celdaAPixeles(jugadorPos);
-        jugadorMoviendose = false;
-        camaraInicializada = false;
-        mostrarAviso("Teletransportado a tu Zona de Desafios (Sala 3)", GOLD);
-    }
-
-    if (!jugandoMinijuego && jugadorCercaDeDesafio() && IsKeyPressed(KEY_E)) {
-        iniciarMinijuego(d);
-        return;
-    }
-
-    if (!jugandoMinijuego) return;
-
-    if (IsKeyPressed(KEY_Q)) {
-        jugandoMinijuego = false;
-        return;
-    }
-
-    // --- MINIJUEGO 1: GANZUA DE SINCRONIZACION ---
-    if (d.tipo == MINIJUEGO_GANZUA) {
-        float velocidad = 360.0f + (d.dificultad * 150.0f);
-        float anchoBarra = 500.0f;
-        cursorGanzua += dirGanzua * velocidad * GetFrameTime();
-        if (cursorGanzua >= anchoBarra) { cursorGanzua = anchoBarra; dirGanzua = -1; }
-        if (cursorGanzua <= 0.0f) { cursorGanzua = 0.0f; dirGanzua = 1; }
-
-        float anchoZona = 140.0f - (d.dificultad * 28.0f);
-        float inicioZona = (anchoBarra - anchoZona) / 2.0f;
-        int metaAciertos = 1 + d.dificultad; // Nv.1=2, Nv.2=3, Nv.3=4
-
-        if (IsKeyPressed(KEY_SPACE)) {
-            if (cursorGanzua >= inicioZona && cursorGanzua <= inicioZona + anchoZona) {
-                aciertosGanzua++;
-                if (aciertosGanzua >= metaAciertos) {
-                    d.completado = true;
-                    listaMapas[mapaActual].puertaAbierta = true;
-                    jugandoMinijuego = false;
-                    mostrarAviso("¡Cerradura abierta! Siguiente sala desbloqueada.", LIME);
-                }
-            } else {
-                aciertosGanzua = 0; // Fallo reinicia la racha
-                mostrarAviso("¡Fallaste el ritmo! Intenta de nuevo.", RED);
-            }
-        }
-    }
-
-    // --- MINIJUEGO 2: MEMORIA DE SECUENCIA (SIMON DICE) ---
-    if (d.tipo == MINIJUEGO_MEMORIA) {
-        float intervalo = 0.55f - (d.dificultad * 0.07f);
-        if (intervalo < 0.22f) intervalo = 0.22f;
-
-        if (mostrandoSecuencia) {
-            timerMemoria -= GetFrameTime();
-            if (timerMemoria <= 0.0f) {
-                if (botonIluminado != -1) {
-                    botonIluminado = -1;
-                    timerMemoria = 0.2f;
-                } else {
-                    if (pasoMostrarMemoria < (int)secuenciaMemoria.size()) {
-                        botonIluminado = secuenciaMemoria[pasoMostrarMemoria];
-                        pasoMostrarMemoria++;
-                        timerMemoria = intervalo;
-                    } else {
-                        mostrandoSecuencia = false;
-                        botonIluminado = -1;
-                    }
-                }
-            }
-        } else {
-            int tecla = -1;
-            if (IsKeyPressed(KEY_ONE) || IsKeyPressed(KEY_KP_1)) tecla = 0;
-            if (IsKeyPressed(KEY_TWO) || IsKeyPressed(KEY_KP_2)) tecla = 1;
-            if (IsKeyPressed(KEY_THREE) || IsKeyPressed(KEY_KP_3)) tecla = 2;
-            if (IsKeyPressed(KEY_FOUR) || IsKeyPressed(KEY_KP_4)) tecla = 3;
-
-            if (tecla != -1) {
-                botonIluminado = tecla;
-                if (tecla == secuenciaMemoria[indiceInputMemoria]) {
-                    indiceInputMemoria++;
-                    if (indiceInputMemoria >= (int)secuenciaMemoria.size()) {
-                        d.completado = true;
-                        listaMapas[mapaActual].puertaAbierta = true;
-                        jugandoMinijuego = false;
-                        mostrarAviso("¡Secuencia correcta! Puerta desbloqueada.", LIME);
-                    }
-                } else {
-                    mostrarAviso("¡Secuencia incorrecta! Observa de nuevo.", RED);
-                    iniciarMinijuego(d);
-                }
-            }
-        }
-    }
-}
-
-void dibujarUIMinijuego() {
-    if (!jugandoMinijuego && jugadorCercaDeDesafio()) {
-        DrawRectangle(GetScreenWidth() / 2 - 195, GetScreenHeight() - 130, 390, 40, Fade(BLACK, 0.85f));
-        DrawText("Presiona [E] para iniciar el desafio", GetScreenWidth() / 2 - 175, GetScreenHeight() - 120, 18, SKYBLUE);
-    }
-
-    if (!jugandoMinijuego) return;
-
-    DesafioSala& d = listaMapas[mapaActual].desafio;
-    int cx = GetScreenWidth() / 2;
-    int cy = GetScreenHeight() / 2;
-
-    DrawRectangle(cx - 320, cy - 160, 640, 320, Fade(BLACK, 0.94f));
-    DrawRectangleLinesEx({(float)(cx - 320), (float)(cy - 160), 640, 320}, 3, SKYBLUE);
-
-    if (d.tipo == MINIJUEGO_GANZUA) {
-        int metaAciertos = 1 + d.dificultad;
-        DrawText(TextFormat("DESAFIO DE GANZUA - NIVEL %d", d.dificultad), cx - 180, cy - 135, 22, GOLD);
-        DrawText(TextFormat("Aciertos: %d / %d", aciertosGanzua, metaAciertos), cx - 75, cy - 95, 20, LIME);
-
-        float anchoBarra = 500.0f;
-        float bx = cx - anchoBarra / 2.0f;
-        float by = cy - 15.0f;
-        DrawRectangle((int)bx, (int)by, (int)anchoBarra, 36, DARKGRAY);
-
-        float anchoZona = 140.0f - (d.dificultad * 28.0f);
-        float inicioZona = (anchoBarra - anchoZona) / 2.0f;
-        DrawRectangle((int)(bx + inicioZona), (int)by, (int)anchoZona, 36, GREEN);
-
-        // Cursor movil
-        DrawRectangle((int)(bx + cursorGanzua - 5), (int)by - 8, 10, 52, YELLOW);
-
-        DrawText("Presiona [ESPACIO] dentro de la zona verde  |  [Q] Salir", cx - 235, cy + 95, 17, LIGHTGRAY);
-    }
-
-    if (d.tipo == MINIJUEGO_MEMORIA) {
-        DrawText(TextFormat("MEMORIA DE SECUENCIA - NIVEL %d", d.dificultad), cx - 195, cy - 135, 22, GOLD);
-        DrawText(mostrandoSecuencia ? "OBSERVA EL ORDEN..." : "TU TURNO: PRESIONA 1, 2, 3 o 4", cx - 150, cy - 95, 19,
-                 mostrandoSecuencia ? YELLOW : LIME);
-
-        Color coloresBase[4] = { MAROON, DARKGREEN, DARKBLUE, ORANGE };
-        Color coloresBrillo[4] = { RED, LIME, SKYBLUE, YELLOW };
-        const char* etiquetas[4] = { "1", "2", "3", "4" };
-
-        for (int i = 0; i < 4; i++) {
-            int rx = cx - 220 + (i * 115);
-            int ry = cy - 35;
-            bool activo = (botonIluminado == i);
-            DrawRectangle(rx, ry, 95, 95, activo ? coloresBrillo[i] : coloresBase[i]);
-            DrawRectangleLines(rx, ry, 95, 95, WHITE);
-            DrawText(etiquetas[i], rx + 40, ry + 32, 30, WHITE);
-        }
-        DrawText(TextFormat("Progreso: %d / %d  |  [Q] Salir", indiceInputMemoria, (int)secuenciaMemoria.size()), cx - 130, cy + 100, 17, LIGHTGRAY);
-    }
-}
-
-// --- MODO MODDER CON INVENTARIO ESTILO MINECRAFT CREATIVO ---
-void exportarMapaATexto() {
-    Mapa& m = listaMapas[mapaActual];
-    FILE* archivo = fopen("mapa_exportado.txt", "w");
-    if (!archivo) return;
-
-    fprintf(archivo, "// Sala %d exportada desde Modo Modder\n", mapaActual);
-    fprintf(archivo, "listaMapas[%d].celdas = {\n", mapaActual);
-    for (int f = 0; f < (int)m.celdas.size(); f++) {
-        fprintf(archivo, "    {");
-        for (int c = 0; c < (int)m.celdas[f].size(); c++) {
-            fprintf(archivo, "%d%s", m.celdas[f][c], (c + 1 < (int)m.celdas[f].size()) ? "," : "");
-        }
-        fprintf(archivo, "}%s\n", (f + 1 < (int)m.celdas.size()) ? "," : "");
-    }
-    fprintf(archivo, "};\n");
-    fclose(archivo);
-    mostrarAviso("¡Mapa exportado a mapa_exportado.txt!", LIME);
-}
-
-void manejarModder() {
-    if (IsKeyPressed(KEY_F1)) {
-        modoModder = !modoModder;
-        if (!modoModder) noclipActivo = false;
-    }
-    if (!modoModder) return;
-
-    if (IsKeyPressed(KEY_N)) noclipActivo = !noclipActivo;
-    if (IsKeyPressed(KEY_G)) exportarMapaATexto();
-
-    // Seleccion rapida con teclas 1..9 (como la hotbar de Minecraft)
-    for (int k = 0; k < 9; k++) {
-        if (IsKeyPressed(KEY_ONE + k)) slotSeleccionado = k;
-    }
-
-    // Seleccion con rueda del raton
-    float rueda = GetMouseWheelMove();
-    if (rueda > 0) slotSeleccionado = (slotSeleccionado + 1) % 9;
-    if (rueda < 0) slotSeleccionado = (slotSeleccionado + 8) % 9;
-
-    Vector2 mouseMundo = GetScreenToWorld2D(GetMousePosition(), camara);
-    celdaHover.x = (int)floor(mouseMundo.x / tamanoCelda);
-    celdaHover.y = (int)floor(mouseMundo.y / tamanoCelda);
-
-    Mapa& m = listaMapas[mapaActual];
-    Tamano tam = obtenerTamano(m);
-
-    // Evitar pintar si el mouse esta encima de la barra creativa inferior
-    bool sobreHotbar = (GetMouseY() > GetScreenHeight() - 95);
-
-    if (!sobreHotbar && celdaHover.x >= 0 && celdaHover.y >= 0 &&
-        celdaHover.x < tam.columnas && celdaHover.y < tam.filas) {
-
-        if (IsKeyDown(KEY_T) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            jugadorPos = celdaHover;
-            jugadorPixeles = celdaAPixeles(jugadorPos);
-            jugadorMoviendose = false;
-            return;
-        }
-
-        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !IsKeyDown(KEY_T)) {
-            m.celdas[celdaHover.y][celdaHover.x] = slotSeleccionado;
-            if (slotSeleccionado == 6) { m.enigma.existe = true; m.enigma.pos = celdaHover; }
-            if (slotSeleccionado == 7) { m.desafio = { MINIJUEGO_GANZUA, celdaHover, 1, false }; }
-            if (slotSeleccionado == 8) { m.desafio = { MINIJUEGO_MEMORIA, celdaHover, 2, false }; }
-        }
-
-        if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-            m.celdas[celdaHover.y][celdaHover.x] = 0;
-        }
-    }
-}
-
-void dibujarCursorModder() {
-    if (!modoModder) return;
-    Tamano tam = obtenerTamano(listaMapas[mapaActual]);
-    if (celdaHover.x >= 0 && celdaHover.y >= 0 && celdaHover.x < tam.columnas && celdaHover.y < tam.filas) {
-        Rectangle rec = { (float)(celdaHover.x * tamanoCelda), (float)(celdaHover.y * tamanoCelda), (float)tamanoCelda, (float)tamanoCelda };
-        DrawRectangleRec(rec, Fade(YELLOW, 0.25f));
-        DrawRectangleLinesEx(rec, 3, YELLOW);
-    }
-}
-
-void dibujarInventarioCreativoModder() {
-    if (!modoModder) return;
-
-    // Panel superior compacto de controles
-    DrawRectangle(15, 15, 475, 115, Fade(BLACK, 0.85f));
-    DrawRectangleLines(15, 15, 475, 115, YELLOW);
-    DrawText("MODO CREATIVO / MODDER [F1: Salir | F2: Zona Desafios]", 25, 23, 15, YELLOW);
-    DrawText(TextFormat("[N] Atravesar paredes (Noclip): %s", noclipActivo ? "ACTIVADO" : "DESACTIVADO"), 25, 46, 15, noclipActivo ? LIME : RED);
-    DrawText("Clic Izq: Colocar objeto  |  Clic Der: Borrar (Piso)", 25, 68, 14, WHITE);
-    DrawText("T + Clic: Teletransportar  |  [G]: Guardar mapa en .txt", 25, 90, 14, LIGHTGRAY);
-
-    // Barra de inventario inferior estilo Minecraft (9 Slots)
-    const char* nombres[9] = { "Piso", "Pared", "Puerta", "Pared2", "BordeD", "BordeI", "Enigma", "Ganzua", "Memoria" };
-    Texture2D* iconos[9] = { &texturaPiso, &texturaPared, &texturaPuerta, &texturaPared2, &texturaz, &texturad, nullptr, nullptr, nullptr };
-
-    int slotSize = 68;
-    int padding = 6;
-    int anchoTotal = 9 * slotSize + 8 * padding;
-    int startX = (GetScreenWidth() - anchoTotal) / 2;
-    int startY = GetScreenHeight() - slotSize - 18;
-
-    DrawRectangle(startX - 10, startY - 10, anchoTotal + 20, slotSize + 20, Fade(BLACK, 0.88f));
-
-    for (int i = 0; i < 9; i++) {
-        int sx = startX + i * (slotSize + padding);
-        Rectangle recSlot = { (float)sx, (float)startY, (float)slotSize, (float)slotSize };
-
-        // Permitir seleccionar slot haciendo clic sobre el
-        if (CheckCollisionPointRec(GetMousePosition(), recSlot) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            slotSeleccionado = i;
-        }
-
-        bool sel = (slotSeleccionado == i);
-        DrawRectangleRec(recSlot, sel ? Fade(GOLD, 0.35f) : Fade(DARKGRAY, 0.7f));
-        DrawRectangleLinesEx(recSlot, sel ? 3.0f : 1.5f, sel ? GOLD : LIGHTGRAY);
-
-        // Dibujar miniatura del objeto dentro del slot
-        if (iconos[i] != nullptr) {
-            DrawTexturePro(*iconos[i], {0, 0, (float)iconos[i]->width, (float)iconos[i]->height},
-                           {(float)sx + 14, (float)startY + 8, 40, 40}, {0, 0}, 0.0f, WHITE);
-        } else if (i == 6) {
-            DrawRectangle(sx + 18, startY + 10, 32, 32, GOLD);
-            DrawText("?", sx + 29, startY + 14, 24, BLACK);
-        } else if (i == 7) {
-            DrawRectangle(sx + 18, startY + 10, 32, 32, SKYBLUE);
-            DrawText("G", sx + 27, startY + 14, 24, BLACK);
-        } else if (i == 8) {
-            DrawRectangle(sx + 18, startY + 10, 32, 32, PURPLE);
-            DrawText("M", sx + 26, startY + 14, 24, WHITE);
-        }
-
-        DrawText(TextFormat("%d", i + 1), sx + 5, startY + 3, 12, YELLOW);
-        DrawText(nombres[i], sx + (slotSize - MeasureText(nombres[i], 11)) / 2, startY + 52, 11, WHITE);
-    }
-}
-#endif
 
 //-----------------------
 //   DIBUJO DEL MUNDO
@@ -844,24 +655,62 @@ void dibujarMapa() {
             else if (val == 5) tex = texturad;
 
             Rectangle dest = { (float)(c * tamanoCelda), (float)(f * tamanoCelda), (float)tamanoCelda, (float)tamanoCelda };
-            Color tinte = (val == 2 && !m.puertaAbierta) ? RED : WHITE;
+            Color tinte = WHITE;
+
+            // Pintar de rojo SOLO las puertas individuales que sigan cerradas
+            if (val == 2) {
+                for (int i = 0; i < (int)m.puertas.size(); i++) {
+                    if (m.puertas[i].pos.x == c && m.puertas[i].pos.y == f && !m.puertas[i].abierta) {
+                        tinte = RED;
+                    }
+                }
+            }
+
             DrawTexturePro(tex, {0, 0, (float)tex.width, (float)tex.height}, dest, {0, 0}, 0.0f, tinte);
 
+            // Enigma de texto
             if (val == 6) {
                 DrawRectangle(c * tamanoCelda + 20, f * tamanoCelda + 20, 40, 40, m.enigma.resuelto ? DARKGREEN : GOLD);
                 DrawText("?", c * tamanoCelda + 34, f * tamanoCelda + 26, 28, BLACK);
             }
-#if ACTIVAR_ZONA_EXTRA
-            if (val == 7) {
-                DrawRectangle(c * tamanoCelda + 18, f * tamanoCelda + 18, 44, 44, m.desafio.completado ? DARKGREEN : SKYBLUE);
-                DrawText("G", c * tamanoCelda + 31, f * tamanoCelda + 25, 28, BLACK);
-            }
-            if (val == 8) {
-                DrawRectangle(c * tamanoCelda + 18, f * tamanoCelda + 18, 44, 44, m.desafio.completado ? DARKGREEN : PURPLE);
-                DrawText("M", c * tamanoCelda + 30, f * tamanoCelda + 25, 28, WHITE);
-            }
-#endif
         }
+    }
+
+    // Dibujar Notas con pistas
+    for (int i = 0; i < (int)m.notas.size(); i++) {
+        int nx = m.notas[i].pos.x * tamanoCelda;
+        int ny = m.notas[i].pos.y * tamanoCelda;
+        DrawRectangle(nx + 24, ny + 22, 32, 36, RAYWHITE);
+        DrawRectangleLines(nx + 24, ny + 22, 32, 36, DARKBROWN);
+        DrawLine(nx + 29, ny + 30, nx + 50, ny + 30, GRAY);
+        DrawLine(nx + 29, ny + 38, nx + 50, ny + 38, GRAY);
+        DrawLine(nx + 29, ny + 46, nx + 44, ny + 46, GRAY);
+    }
+
+    // Dibujar Palancas en secuencia
+    if (m.palancas.existe) {
+        for (int i = 0; i < (int)m.palancas.posiciones.size(); i++) {
+            int px = m.palancas.posiciones[i].x * tamanoCelda;
+            int py = m.palancas.posiciones[i].y * tamanoCelda;
+            bool on = m.palancas.activadas[i];
+            DrawRectangle(px + 22, py + 22, 36, 36, DARKGRAY);
+            DrawRectangle(px + 36, on ? py + 38 : py + 16, 8, 26, on ? LIME : ORANGE);
+            DrawText(TextFormat("%d", i + 1), px + 26, py + 24, 14, WHITE);
+        }
+    }
+
+    // Dibujar Objeto y Pedestal
+    if (m.pedestal.existe) {
+        if (!m.pedestal.objetoRecogido) {
+            int ox = m.pedestal.posObjeto.x * tamanoCelda;
+            int oy = m.pedestal.posObjeto.y * tamanoCelda;
+            DrawCircle(ox + 40, oy + 40, 14, GOLD);
+            DrawText("K", ox + 35, oy + 32, 18, BLACK);
+        }
+        int bx = m.pedestal.posBase.x * tamanoCelda;
+        int by = m.pedestal.posBase.y * tamanoCelda;
+        DrawRectangle(bx + 20, by + 20, 40, 40, m.pedestal.resuelto ? LIME : DARKPURPLE);
+        DrawRectangleLines(bx + 20, by + 20, 40, 40, WHITE);
     }
 }
 
@@ -913,33 +762,27 @@ void dibujarEscena() {
     BeginMode2D(camara);
         dibujarMapa();
         dibujarJugador();
-#if ACTIVAR_ZONA_EXTRA
-        dibujarCursorModder();
-#endif
     EndMode2D();
 }
 
 void mapa() {
     ClearBackground(BLACK);
-#if ACTIVAR_ZONA_EXTRA
-    manejarModder();
-    manejarMinijuego();
-#endif
-    manejarEnigma();
+    manejarInteraccionesEnigmas();
 
-    bool bloqueadoPorUI = mostrandoEnigma;
-#if ACTIVAR_ZONA_EXTRA
-    if (jugandoMinijuego) bloqueadoPorUI = true;
-#endif
-    if (!bloqueadoPorUI) moverJugador();
+    if (!mostrandoEnigma && notaAbiertaIdx == -1) {
+        moverJugador();
+    }
 
     dibujarEscena();
-    dibujarUIEnigma();
+    dibujarUIEnigmasYNotas();
 
-#if ACTIVAR_ZONA_EXTRA
-    dibujarUIMinijuego();
-    dibujarInventarioCreativoModder();
-#endif
+    // Indicador de inventario si el jugador lleva el objeto del pedestal
+    if (listaMapas[mapaActual].pedestal.existe &&
+        listaMapas[mapaActual].pedestal.objetoRecogido &&
+        !listaMapas[mapaActual].pedestal.resuelto) {
+        DrawRectangle(20, 20, 290, 38, Fade(BLACK, 0.8f));
+        DrawText(("Objeto: " + listaMapas[mapaActual].pedestal.nombreObjeto).c_str(), 32, 30, 18, GOLD);
+    }
 
     if (tiempoFeedback > 0.0f) {
         tiempoFeedback -= GetFrameTime();
@@ -951,8 +794,6 @@ void mapa() {
 
 int main() {
     srand((unsigned int)time(nullptr));
-
-    // Ventana redimensionable y minimizable (ideal para Windows, Debian y grabar con OBS)
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
     InitWindow(1280, 720, "MANSION DE LOS ENIGMAS");
     CargarTexturas();
