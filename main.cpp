@@ -238,6 +238,8 @@ Texture2D texturaFlechaBlanca;
 Texture2D texturaFlechaRoja;
 Texture2D texturaFlechaDiario;
 
+Texture2D Pdr;
+Texture2D Piz;
 Texture2D D1;
 Texture2D D2;
 Texture2D D3;
@@ -381,6 +383,9 @@ void CargarTexturas() {
     texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
     texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.jpg");
 
+    Piz = LoadTexture("assets/images/Game/PI.png");
+    Pdr = LoadTexture("assets/images/Game/PD.png");
+
     texturaz = LoadTexture("assets/images/Game/Izq.png");
     texturad = LoadTexture("assets/images/Game/Der.png");
     texturaPlay = LoadTexture("assets/images/Menu/play.png");
@@ -468,7 +473,7 @@ void MapasJuego() {
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
         { 5, 0, 0, 6, 0, 0, 0, 0, 4}, // <-- El '6' en (3, 3) es el pedestal del enigma
-        { 2, 0, 0, 0, 0, 0, 0, 0, 2},
+        {14, 0, 0, 0, 0, 0, 0, 0,13},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
@@ -488,7 +493,7 @@ void MapasJuego() {
     listaMapas[1].celdas = {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
         {5,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,4},
-        {2,0,0,0,0,0,0,0,0,6,0,0,0,0,0,0,0,0,0,2}, // <-- El '6' en (9, 2) es el enigma
+        {14,0,0,0,0,0,0,0,0,6,0,0,0,0,0,0,0,0,0,13}, // <-- El '6' en (9, 2) es el enigma
         {5,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
@@ -509,7 +514,7 @@ void MapasJuego() {
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
-        {2,0,0,0,0,0,0,0,0,0,4},
+        {14,0,0,0,0,0,0,0,0,0,13},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
@@ -521,7 +526,7 @@ void MapasJuego() {
         {5,1,1,1,8,1,1,1,8,1,1,1,8,1,1,1,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
-        {2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2},
+        {14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
@@ -665,7 +670,8 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
         valorCelda == 4 || valorCelda == 5 || valorCelda == 12) {
         return false;
     }
-    if ((valorCelda == 2 || valorCelda == 8) && puertaAbierta == false) { // 2 = puerta cerrada
+    if ((valorCelda == 2 || valorCelda == 8 ||
+        valorCelda == 13 || valorCelda == 14) && puertaAbierta == false) { // 2 = puerta cerrada
         return false;
     }
     return true;
@@ -935,6 +941,10 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (
                 textura = Col;
             } else if (valorCelda == 12) {
                 textura = texturaPiso;
+            } else if (valorCelda == 13) { //Puerta iz
+                textura = Piz;
+            } else if (valorCelda == 14) { //Puerta der
+                textura = Pdr;
             }
 
             Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
