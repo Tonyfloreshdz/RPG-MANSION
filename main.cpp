@@ -1273,6 +1273,8 @@ void Inventario(Rectangle dstDiario){
     float areaAncho = dstDiario.width * 0.34f;
     float areaAlto = dstDiario.height *.55f;
     float espacio = dstDiario.width * 0.012f;
+    int indice = 0;
+    bool ocupados = indice < (int)InventarioDentro.size();
     
     const int  columnas = 3;
     const int filas = 5;
@@ -1292,7 +1294,19 @@ void Inventario(Rectangle dstDiario){
 
     for(int fila = 0; fila < filas; fila++){
         for(int columna= 0; columna < columnas; columna++){
+
+            float x = iniciox + columna * (slotTam + espacio);
+            float y = inicioy + fila * (slotTam + espacio);
             Rectangle slot = {x, y, slotTam, slotTam};
+            float margen = slotTam * 0.12f;
+
+            DrawRectangleRec(slot, ocupados ? ocupado : vacio);
+
+            if(ocupados){
+                Texture2D icono = InventarioDentro[indice].icono;
+                Rectangle src = {0, 0, (float)icono.width, (float)icono.height};
+                Rectangle dst = {x + margen, y + margen, slotTam - margen * 2, slotTam - margen * 2};
+            }
         }
     }
 
