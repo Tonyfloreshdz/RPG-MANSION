@@ -9,8 +9,6 @@
 #include <cstdio>
 #include <queue>
 #include <algorithm>
-#define PL_MPEG_IMPLEMENTATION
-//#include "libs/pl_mpeg/pl_mpeg.h"
 using namespace std;
 
 //========= CONSTANTES ==========
@@ -263,10 +261,12 @@ void mapa();
 void GameOver();
 void guardarPartida();
 bool cargarPartida();
+void ReproducirVideo(const char* carpeta, int total, float fps);
 
 
 
 //========== RECURSOS ========
+Sound CAIDAVID;
     //SONIDOs
 Sound sonidoPuerta;
 Sound sonidoCorrer;
@@ -347,7 +347,6 @@ int main() {
     trampaPinchos = Pinchos(vector<Texture2D>{spikes_0, spikes_1, spikes_2, spikes_3});
 
     //Audio
-    //musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
     musicaFondo = LoadMusicStream("assets/sounds/ajio.mp3");
     musicaFondo.looping = true;
     SetMusicVolume(musicaFondo, 0.5f);
@@ -390,6 +389,10 @@ int main() {
                     mapa();
                     if (jugador.vida <= 0) {
                         remove(archivoGuardado.c_str());   // muerto: se borra el guardado
+                        EndDrawing();
+                        PlaySound(CAIDAVID);
+                        ReproducirVideo("assets/Media/caida", 121, 24);
+                        BeginDrawing();
                         PantallaActual = GAMEOVER;
                     }
                 } else {
@@ -512,12 +515,14 @@ void CargarSonidos() {
     sonidoSpikes = LoadSound("assets/sounds/spikes.mp3");
     sonidorobloc = LoadSound("assets/sounds/damage.mp3");
     sonidoPagina = LoadSound("assets/sounds/pagina.mp3");
+    CAIDAVID = LoadSound("assets/sounds/CAIDA.mp3");
 
     SetSoundVolume(sonidoPuerta, 0.5f);
     SetSoundVolume(sonidoCorrer, 0.5f);
     SetSoundVolume(sonidoCaminar, 0.4f);
     SetSoundVolume(sonidoSpikes, 0.8f);
     SetSoundVolume(sonidorobloc, 1.0f);
+    SetSoundVolume(CAIDAVID, 1.0f);
 }
 
 void LiberarSonidos() {
@@ -1807,3 +1812,28 @@ bool cargarPartida() {
     return true;
 }
 
+void ReproducirVideo(const char* carpeta, int total, float fps) {
+    Texture2D tex = {0};
+    int cargado = -1;
+    float t = 0;
+
+    while (!WindowShouldClose() && !IsKeyPressed(KEY_ENTER)) {
+        t += GetFrameTime();
+        int frame = (int)(t * fps);
+        if (frame >= total) break;
+
+        if (frame != cargado) {
+            UnloadTexture(tex);
+            tex = LoadTexture(TextFormat("%s/f%04d.png", carpeta, frame + 1));
+            if (tex.id == 0) TraceLog(LOG_ERROR, "No se pudo cargar frame %d", frame + 1);
+            cargado = frame;
+        }
+
+        BeginDrawing();
+        ClearBackground(BLACK);
+        DrawTexturePro(tex, {0, 0, (float)tex.width, (float)tex.height},
+                       {0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()}, {0, 0}, 0, WHITE);
+        EndDrawing();
+    }
+    UnloadTexture(tex);
+}
