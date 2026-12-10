@@ -78,7 +78,7 @@ struct Enigma {
     // Cada mapa controla su propia puerta, su enigma y su control de daño
 struct Mapa {
     string nombre;
-    vector<vector<int>> celdas; // 0=libre, 1=pared, 2=puerta, 6=enigma, 14=trampa
+    vector<vector<int>> celdas; // 0=libre, 1=pared, 2=puerta, 6=enigma, 14,15=trampa
     vector<vector<int>> capa2;
     bool puertaAbierta = true;
     Enigma enigma;
@@ -119,6 +119,10 @@ class Trampas{
         float tiempoframe_T;
         float duracionframe_T;
         vector<Texture2D> frames_T;
+        Sound sonido_T;
+        bool tieneSonido_T = false;
+        bool activadoAntes_T = false;
+        bool seActivo_T = false;
     public:
         Trampas(Pos, float, int, float, float, vector<Texture2D>);
         virtual ~Trampas() {};
@@ -127,21 +131,63 @@ class Trampas{
         float Getdano() const { return dano_T; }
         Texture2D GetTextura() const { return frames_T[frameactual_T]; }
         Pos GetPos() const { return pos_T; }
+        void SetSonido(Sound s){ sonido_T = s; tieneSonido_T = true; }
+        bool SeActivoAhora() const { return seActivo_T; }
+        void ReproducirSonido() const { if(tieneSonido_T) PlaySound(sonido_T); }
 };
 
     // Pinchos (hereda de Trampas): hacen dano solo cuando salen (frame 3)
 class Pinchos : public Trampas{
     public:
         Pinchos(vector<Texture2D> fr)
-            : Trampas(Pos{0, 0}, 1.5f, 0, 0.0f, 0.4f, fr){}
+            : Trampas(Pos{0, 0}, 1.0f, 0, 0.0f, 0.4f, fr){}
 
         bool Activado() const override{
             return frameactual_T >= 3;
         }
 };
 
+class Acido : public Trampas{
+    public:
+        Acido(vector<Texture2D> fr)
+            : Trampas(Pos{0, 0}, 0.5f, 0, 0.0f, 0.4f, fr){}
 
+    bool Activado() const override{
+        return frameactual_T >= 0;
+    }
+};
 
+class Mimic : public Trampas{
+    private:
+        bool despierto_m = false;
+    public:
+        Mimic(vector<Texture2D> fr)
+            : Trampas(Pos{0, 0}, 3.0f, 0, 0.0f, 1.0f, fr){}
+
+        void Despertar_m(){ despierto_m = true; }
+        bool Despierto_m() const { return despierto_m; }
+
+        void Reiniciar_m(){
+            despierto_m = false;
+            frameactual_T = 0;
+            tiempoframe_T = 0.0f;
+        }
+
+        // Avanza frame a frame solo si ya lo despertaron, y se queda en el ultimo
+        void ActualizarMimic_m(){
+            if(!despierto_m || frames_T.empty()) return;
+            tiempoframe_T += GetFrameTime();
+            if(tiempoframe_T >= duracionframe_T && frameactual_T < (int)frames_T.size() - 1){
+                tiempoframe_T = 0.0f;
+                frameactual_T++;
+            }
+        }
+
+        // Ataca cuando ya llego al ultimo frame
+        bool Activado() const override{
+            return despierto_m && !frames_T.empty() && frameactual_T >= (int)frames_T.size() - 1;
+        }
+};
 //========= VARIABLES GLOBALES ==========
     // Camara
 Camera2D camara = { 0 };
@@ -170,6 +216,8 @@ int mapaActual = 0;
 int salaAnterior = -1;
     // Trampas (se inicializan con sus texturas en main)
 Pinchos trampaPinchos(vector<Texture2D>{});
+Acido trampaAcido(vector<Texture2D>{});
+Mimic trampaMimic(vector<Texture2D>{});
     // Enigmas
 bool mostrandoEnigma = false;
 string mensajeFeedback = "";
@@ -246,6 +294,9 @@ void pantallaCarga(int progreso);
 Pantalla pantallaMenu();
 void mapa();
 void GameOver();
+bool jugadorCercaDeMimic_m();
+void manejarMimic();
+void dibujarUIMimic();
 
 
 
@@ -292,6 +343,14 @@ Texture2D spikes_1;
 Texture2D spikes_2;
 Texture2D spikes_3;
 
+Texture2D acid1;
+Texture2D acid2;
+Texture2D acid3;
+Texture2D acid4;
+
+Texture2D mimic1;
+Texture2D mimic2;
+Texture2D mimic3;
 
 
 int main() {
@@ -317,6 +376,9 @@ int main() {
 
     //Trampas (despues de CargarTexturas)
     trampaPinchos = Pinchos(vector<Texture2D>{spikes_0, spikes_1, spikes_2, spikes_3});
+    trampaPinchos.SetSonido(sonidoSpikes);
+    trampaAcido = Acido(vector<Texture2D>{acid1, acid2, acid3, acid4});
+    trampaMimic = Mimic(vector<Texture2D>{mimic1, mimic2, mimic3, mimic3});
 
     //Audio
     musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
@@ -458,6 +520,15 @@ void CargarTexturas() {
     spikes_1 = LoadTexture("assets/images/Game/spikes_1.png");
     spikes_2 = LoadTexture("assets/images/Game/spikes_2.png");
     spikes_3 = LoadTexture("assets/images/Game/spikes_3.png");
+
+    acid1 = LoadTexture("assets/images/Game/acid1.png");
+    acid2 = LoadTexture("assets/images/Game/acid2.png");
+    acid3 = LoadTexture("assets/images/Game/acid3.png");
+    acid4 = LoadTexture("assets/images/Game/acid4.png");
+
+    mimic1 = LoadTexture("assets/images/Game/mimic1.png");
+    mimic2 = LoadTexture("assets/images/Game/mimic2.png");
+    mimic3 = LoadTexture("assets/images/Game/mimic3.png");
 }
 
 void CargarSonidos() {
@@ -505,9 +576,9 @@ void MapasJuego() {
         { 5, 1, 1, 3, 1, 3, 1, 1, 4},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
-        { 5, 0, 0, 6, 0, 0, 0, 0, 4}, // <-- El '6' en (3, 3) es el pedestal del enigma
+        { 5, 0, 0, 6, 0, 0, 15, 0, 4}, // <-- El '6' en (3, 3) es el pedestal del enigma
         { 2, 0, 0, 0, 0, 0, 0, 0, 2},
-        { 5, 0, 0, 0, 0, 0, 0, 0, 4},
+        { 5, 0, 0, 0, 0, 0, 16, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
         { 5, 0, 0, 0,14, 0, 0, 0, 4}, // <-- El '14' en (4, 7) es la trampa de pinchos
         { 5, 1, 1, 1, 1, 1, 1, 1, 4},
@@ -700,13 +771,14 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
     int valorCelda = mapa.celdas[posicion.y][posicion.x];
 
     if (valorCelda == 1 || valorCelda == 3 ||
-        valorCelda == 4 || valorCelda == 5 || valorCelda == 12) {
+        valorCelda == 4 || valorCelda == 5 || valorCelda == 12 || valorCelda == 16) {
         return false;
     }
     if ((valorCelda == 2 || valorCelda == 8) && puertaAbierta == false) { // 2 = puerta cerrada
         return false;
     }
     return true;
+
 }
 
 void QuitarVida(float cantidad){
@@ -779,18 +851,42 @@ void Trampas::ActualizarAnimacion(){
         tiempoframe_T = 0.0f;
         frameactual_T = (frameactual_T + 1) % int(frames_T.size()); //se usa para volver a 0 al final
     }
+    bool ahora = Activado();
+    seActivo_T = (ahora && !activadoAntes_T);
+    activadoAntes_T = ahora;
 };
 
 bool Trampas::Activado() const{
     return true;
 };
 
+bool salaTieneCelda(int valor){
+    for(const auto& fila : listaMapas[mapaActual].celdas){
+        for(int c : fila){
+            if(c == valor) return true;
+        }
+    }
+    return false;
+}
+
 // Anima los pinchos y lastima al jugador si esta quieto sobre una celda 14 con los pinchos fuera
 void revisarTrampas(){
     trampaPinchos.ActualizarAnimacion();
+    if(trampaPinchos.SeActivoAhora() && salaTieneCelda(14)){
+        trampaPinchos.ReproducirSonido();
+    }
     if(!jugadorMoviendose && listaMapas[mapaActual].celdas[jugadorPos.y][jugadorPos.x] == 14
     && trampaPinchos.Activado()){
         QuitarVida(trampaPinchos.Getdano());
+    }
+    if(!jugadorMoviendose && listaMapas[mapaActual].celdas[jugadorPos.y][jugadorPos.x] == 15
+    && trampaAcido.Activado()){
+        QuitarVida(trampaAcido.Getdano());
+    }
+    trampaMimic.ActualizarMimic_m();
+    if(trampaMimic.Activado() && jugadorCercaDeMimic_m()){
+        invulnerable = 0.0f;   // para que el golpe no se bloquee
+        QuitarVida(trampaMimic.Getdano());
     }
 }
 
@@ -902,6 +998,41 @@ bool jugadorCercaDeEnigma() {
     return (dx + dy) <= 1; // Encima o a 1 casilla de distancia
 }
 
+bool jugadorCercaDeMimic_m(){
+
+    Mapa& mapa = listaMapas[mapaActual];
+
+    for(int fila = 0; fila < (int)mapa.celdas.size(); fila++){
+        for(int columna = 0; columna < (int)mapa.celdas[fila].size(); columna++){
+
+            if(mapa.celdas[fila][columna] == 16){
+
+                int dx = abs(jugadorPos.x - columna);
+                int dy = abs(jugadorPos.y - fila);
+
+                if(dx + dy <= 1){
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
+void manejarMimic(){
+    if(!trampaMimic.Despierto_m() && jugadorCercaDeMimic_m() && IsKeyPressed(KEY_E)){
+        trampaMimic.Despertar_m();
+    }
+}
+
+void dibujarUIMimic(){
+    if(!trampaMimic.Despierto_m() && jugadorCercaDeMimic_m()){
+        DrawRectangle(GetScreenWidth() / 2 - 180, GetScreenHeight() - 100, 360, 40, Fade(BLACK, 0.8f));
+        DrawText("¿Quieres abrir el cofre? [E]", GetScreenWidth() / 2 - 150, GetScreenHeight() - 90, 20, YELLOW);
+    }
+}
+
 void manejarEnigma() {
     Enigma& e = listaMapas[mapaActual].enigma;
 
@@ -927,11 +1058,9 @@ void manejarEnigma() {
             } else {
                 mensajeFeedback = "Respuesta incorrecta. Pierdes 1 vida.";
                 tiempoFeedback = 2.0f;
+                invulnerable = 0.0f; 
                 QuitarVida(1);
-            }                
-            mensajeFeedback = "Respuesta incorrecta. Pierdes 1 vida.";
-            tiempoFeedback = 2.0f;
-            invulnerable = 0.0f;   // para que cada error cuente
+            }
         }
     }
 }
@@ -1004,6 +1133,10 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (
                 textura = texturaPiso;
             } else if (valorCelda == 14) {
                 textura = trampaPinchos.GetTextura();   //Pinchos animados
+            } else if (valorCelda == 15) {
+                textura = trampaAcido.GetTextura();
+            } else if (valorCelda == 16) {
+                textura = trampaMimic.GetTextura();
             }
 
             Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
@@ -1548,12 +1681,15 @@ void mapa() {
     ClearBackground(BLACK);
     if (invulnerable > 0.0f) invulnerable -= GetFrameTime();
     manejarEnigma();
-    if (!mostrandoEnigma) {
+    manejarMimic();
+
+    if (!mostrandoEnigma && !trampaMimic.Despierto_m()) {
         moverJugador();
     }
     actualizarNombreSala();
     dibujarEscena();
     dibujarUIEnigma();
+    dibujarUIMimic();
     dibujarOscuridad();
     Vida();         
     dibujarNombreSala();
@@ -1583,4 +1719,5 @@ void GameOver(){
     mensajeFeedback = "";
     tiempoFeedback = 0.0f;
     pausado = false;
+    trampaMimic.Reiniciar_m();
 }
