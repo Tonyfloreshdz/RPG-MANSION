@@ -4,6 +4,9 @@
 #include <vector>
 #include <string>
 #include <cmath>
+#include <fstream>
+#include <sstream>
+
 #include <queue>
 #include <algorithm>
 #define PL_MPEG_IMPLEMENTATION
@@ -17,7 +20,6 @@ const int tamanoCelda = 80; // 80x80 pix
     //   MAPA, ENIGMAS Y JUGADOR
 const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
-
 
 
 //========= ENUMS ==========
@@ -83,6 +85,24 @@ struct Mapa {
     int danoEnSala = 0;      // veces que el jugador se lastimo en esta visita
     bool visitada = false;   // ya entro alguna vez a esta sala
 };
+//codex
+struct CodexNotas{
+    string tituloC;
+    string texto;
+    bool desbloqueado;
+};
+// Inventario
+struct items{
+    string nombre;
+    string descripcion;
+    Texture2D icono;
+};
+
+struct NotasTxt{
+    string titulo;
+    string texto;
+    bool desbloqueado;
+};
 
 
 
@@ -92,6 +112,10 @@ Camera2D camara = { 0 };
     // Flujo e interfaz
 int progreso = 0;                 
 bool pausado = false;
+bool diarioAbierto = false;
+bool cerrando = false;
+float animDiario = 0.0f;
+float animentrada = 0.0f;
 float tiempoNombre = 0.0f;        
     // Jugador
 JUGADOR jugador = {1, 1, 3.0f, 3.0f};
@@ -112,6 +136,21 @@ int salaAnterior = -1;
 bool mostrandoEnigma = false;
 string mensajeFeedback = "";
 float tiempoFeedback = 0.0f;
+    //Diario
+int seccionA = 0;
+float animFlecha[4] = {1.0f, 0.0f, 0.0f, 0.0f};
+float animCerrar = 0.0f;
+int paginaCodex = 0;
+int paginaNotas = 0;
+vector<CodexNotas> codex = {
+    {"INTRODUCCIÓN", "assets/codex/prueba.txt", true},
+    {"NOTA 1", "assets/codex/nota1.txt", true}
+};
+vector<items>InventarioFuera;
+vector<items>InventarioDentro;
+vector<NotasTxt> notas = {
+    {"INTRODUCCIÓN", "assets/codex/preuba.txt", true}
+};
 
 
 
@@ -149,6 +188,16 @@ void dibujarEscena();
 void Vida();
 void actualizarNombreSala();
 void dibujarNombreSala();
+    // Diario
+string LeerNota(const string& ruta);
+void Codex(Rectangle dstDiario);
+void Personajes(Rectangle dstDiario);
+void Inventario(Rectangle dstDiario);
+void Notas(Rectangle dstDiario);
+Rectangle DistDiario(float& animentrada, float& fo);
+void animacionDiario(Texture2D texturaDiario, float& animentrada);
+void Diario(float& animentrada);
+void validarDiario();
     // Pantallas y flujo
 void pantallaCarga(int progreso);
 Pantalla pantallaMenu();
@@ -168,6 +217,8 @@ Sound sonidorobloc;
     //TEXTURA
     //Jugador
 Texture2D texturaJugador;
+
+Texture2D texturaPlay;
     //Mapa
 Texture2D texturaPared;
 Texture2D texturaPared2;
@@ -175,6 +226,11 @@ Texture2D texturaz;
 Texture2D texturad;
 Texture2D texturaPiso;
 Texture2D texturaPuerta;
+Texture2D texturaDiario;
+Texture2D texturaFlechaBlanca;
+Texture2D texturaFlechaRoja;
+Texture2D texturaFlechaDiario;
+
 Texture2D D1;
 Texture2D D2;
 Texture2D D3;
@@ -192,7 +248,6 @@ Texture2D spikes_0;
 Texture2D spikes_1;
 Texture2D spikes_2;
 Texture2D spikes_3;
-
 
 
 
@@ -224,6 +279,8 @@ int main() {
     PlayMusicStream(musicaFondo);
 
     while (!WindowShouldClose()) {
+        codex[0].desbloqueado = true;
+        codex[1].desbloqueado = true;
         UpdateMusicStream(musicaFondo);
         if (IsKeyPressed(KEY_F11)) {
             ToggleFullscreen();
@@ -273,6 +330,7 @@ int main() {
         EndDrawing();
     }
     LiberarSonidos();
+    UnloadTexture(texturaPlay);
     UnloadMusicStream(musicaFondo);
     CloseAudioDevice();
     CloseWindow();
@@ -310,9 +368,14 @@ void CargarTexturas() {
     texturaPared2 = LoadTexture("assets/images/Game/Pared2.png");
     texturaPiso = LoadTexture("assets/images/Game/Piso.png");
     texturaPuerta = LoadTexture("assets/images/Game/Puerta.png");
+    texturaDiario = LoadTexture("assets/images/Game/Diario.png");
+    texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png");
+    texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
+    texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.jpg");
 
     texturaz = LoadTexture("assets/images/Game/Izq.png");
     texturad = LoadTexture("assets/images/Game/Der.png");
+    texturaPlay = LoadTexture("assets/images/Menu/play.png");
 
     DOWN1 = LoadTexture("assets/images/Game/Jugador/Run1.png");
     DOWN2 = LoadTexture("assets/images/Game/Jugador/Run2.png");
@@ -579,6 +642,7 @@ void puerta(int origen, Pos celda, int destino, Pos llegada){
     grafo[origen].push_back(p);
 }
 
+// Dice si se puede pisar una celda
 bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
     Tamano tamano = obtenerTamano(mapa);
 
@@ -599,6 +663,25 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
     return true;
 }
 
+// ---------------------
+// vida (van antes de revisarPuerta porque usa Curar)
+// ---------------------
+void QuitarVida(float cantidad){
+    if(invulnerable > 0.0f) return; // esta protegido
+    jugador.vida -= cantidad;
+    invulnerable = 1.5f;            // segundos de invulnerabilidad
+    PlaySound(sonidorobloc);
+
+    if(jugador.vida < 0.0) jugador.vida = 0.0;
+    listaMapas[mapaActual].danoEnSala++;
+}
+
+void Curar(float cantidad){
+    jugador.vida += cantidad;
+    if(jugador.vida > jugador.vidaMax) jugador.vida = jugador.vidaMax;
+}
+
+// Si el jugador esta sobre una puerta, cambia de mapa
 void revisarPuerta() {
     for (const Puerta& p : grafo[mapaActual]) {
         if (mismaPosicion(jugadorPos, p.pos)) {
@@ -648,11 +731,11 @@ bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocid
 
 void moverJugador() {
     Mapa& mapaDondeEstoy = listaMapas[mapaActual];
-
+    
     if (jugadorMoviendose == false) {
         Pos posicionNueva = jugadorPos;
         bool MovAnimacion = false;
-
+        
         float palancaX = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
         float palancaY = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y);
 
@@ -683,7 +766,7 @@ void moverJugador() {
                 jugadorMoviendose = true;
             }
             if(jugadorMoviendose == true){
-                // Sonido de pasos: correr o caminar
+            // Sonido de pasos: correr o caminar
                 bool corriendo = IsKeyDown(KEY_LEFT_SHIFT) || GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_TRIGGER) > 0.0f;
                 if (corriendo) {
                     PlaySound(sonidoCorrer);
@@ -692,12 +775,11 @@ void moverJugador() {
                 }
             }
         }
-    }
-
+    }    
     if (jugadorMoviendose) {
         Vector2 objetivo = celdaAPixeles(jugadorPos);
 
-        float velocidadActual = velocidadJugador;
+        float velocidadActual = velocidadJugador;     
         if (IsKeyDown(KEY_LEFT_SHIFT) || GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_TRIGGER) > 0.0f) {
             velocidadActual = velocidadJugadorCorriendo;
         }
@@ -717,21 +799,6 @@ void moverJugador() {
             }
         }
     }
-}
-
-void QuitarVida(float cantidad){
-    if(invulnerable > 0.0f) return; // esta protegido
-    jugador.vida -= cantidad;
-    invulnerable = 1.5f;            // segundos de invulnerabilidad
-    PlaySound(sonidorobloc);
-
-    if(jugador.vida < 0.0) jugador.vida = 0.0;
-    listaMapas[mapaActual].danoEnSala++;
-}
-
-void Curar(float cantidad){
-    jugador.vida += cantidad;
-    if(jugador.vida > jugador.vidaMax) jugador.vida = jugador.vidaMax;
 }
 
 
@@ -768,11 +835,14 @@ void manejarEnigma() {
                 mensajeFeedback = "¡Enigma resuelto! La puerta se ha abierto.";
                 tiempoFeedback = 3.0f;
             } else {
-                mensajeFeedback = "Respuesta incorrecta. Pierdes 1 vida.";
+                mensajeFeedback = "Respuesta incorrecta. Intenta de nuevo.";
                 tiempoFeedback = 2.0f;
-                invulnerable = 0.0f;   // para que cada error cuente
-                QuitarVida(1);
-            }
+            }                
+            mensajeFeedback = "Respuesta incorrecta. Pierdes 1 vida.";
+            tiempoFeedback = 2.0f;
+            invulnerable = 0.0f;   // para que cada error cuente
+            QuitarVida(1);
+            
         }
     }
 }
@@ -817,7 +887,7 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (
 
     Mapa& mapaDondeEstoy = listaMapas[mapaActual];
 
-    for (int fila = 0; fila < (int)matriz.size(); fila++) {
+    for(int fila = 0; fila < (int)matriz.size(); fila++){
         for (int columna = 0; columna < (int)matriz[fila].size(); columna++) {
             int valorCelda = matriz[fila][columna];
             if (valorCelda == -1) continue;                 // -1 = nada
@@ -1013,6 +1083,332 @@ void dibujarNombreSala() {
     DrawText(nombre.c_str(), x, y, tamanio, Fade(WHITE, alfa));
 }
 
+string LeerNota(const string& ruta){
+
+    ifstream archivo(ruta);
+
+    if(!archivo){
+        return "Error";
+    }
+
+    stringstream buff;
+    buff << archivo.rdbuf();
+    return buff.str();
+
+}
+
+// Secciones
+void Codex(Rectangle dstDiario){
+    
+    DrawText("Codex", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+    DrawText(codex[paginaCodex].tituloC.c_str(), (int)dstDiario.x + 100, (int)dstDiario.y + 90, 30, DARKBLUE);
+    string textoC = LeerNota(codex[paginaCodex].texto);
+    Rectangle FlechaIzq = {0.0f, 0.0f, (float)texturaFlechaDiario.width, (float)texturaFlechaDiario.height};
+    Rectangle BIzq = {dstDiario.x + 10, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
+    Rectangle FlechaDer = {0.0f, 0.0f, -(float)texturaFlechaDiario.width, (float)texturaFlechaDiario.height};
+    Rectangle BDer = {dstDiario.x + dstDiario.width - 90, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
+    //DrawTexturePro(texturaFlechaDiario, FlechaIzq, BIzq, {0.0f,0.0f}, 0.0f, WHITE);
+    //DrawTexturePro(texturaFlechaDiario, FlechaDer, BDer, {0.0f,0.0f}, 0.0f, WHITE);
+    DrawRectangleRec(BIzq, RED);
+    DrawRectangleRec(BDer, RED);
+    DrawTextEx(
+        GetFontDefault(),
+        textoC.c_str(),
+        {(float)(dstDiario.x + 120), (float)(dstDiario.y + 140)},
+        25,
+        1,
+        BLACK
+    );
+
+    if(CheckCollisionPointRec(GetMousePosition(), BIzq)){
+
+        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            if(paginaCodex > 0){
+                paginaCodex--;
+            }
+        }
+    }
+
+    if(CheckCollisionPointRec(GetMousePosition(), BDer)){
+
+        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            if(paginaCodex < codex.size() - 1){
+                if(codex[paginaCodex + 1].desbloqueado){
+                    paginaCodex++;
+                }
+            }
+        }
+    }
+
+    string paginaTexto = to_string(paginaCodex + 1) + "/" + to_string(codex.size());
+    DrawText(paginaTexto.c_str(), (int)dstDiario.x + dstDiario.width - 150, (int)dstDiario.y + dstDiario.height - 50, 25, BLACK);
+} 
+
+void Personajes(Rectangle dstDiario){
+
+    DrawText("Personajes", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+
+} 
+
+void Inventario(Rectangle dstDiario){
+
+    DrawText("Inventario", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+
+    if(InventarioFuera.empty() && InventarioDentro.empty()){
+        DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 100.0f), 30, BLACK);
+    }
+
+    //for(size_t i=0; i<InventarioFuera.size(); i++){
+
+    //}
+
+} 
+
+void Notas(Rectangle dstDiario){
+
+    DrawText("Notas", (int)(dstDiario.x + 30.0f), (int)(dstDiario.y + 30.0f), 40, BLACK);
+
+}
+
+Rectangle DistDiario(float& animentrada, float& fo){
+
+    float velEntrada = 2.0f;
+    float x = GetFrameTime();
+    
+    if(!cerrando){
+        animentrada += x * velEntrada;
+
+        if(animentrada > 1.0f){
+            animentrada = 1.0f;
+        }
+    }else{
+        animentrada -= x * velEntrada;
+
+        if(animentrada < 0.0f){
+            animentrada = 0.0f;
+            diarioAbierto = false;
+            cerrando = false;
+        }
+    }
+    
+
+    float f = 1.0f -powf(1.0f - animentrada, 3.0f);
+    fo = f;
+    float anchoPantalla = (float)GetScreenWidth();
+    float altoPantalla = (float)GetScreenHeight();
+    float tamy = altoPantalla * 0.93f;
+    float Relaspecto = (texturaDiario.height > 0) ? ((float)texturaDiario.width/(float)texturaDiario.height):(960.0f/1080.0f);
+    float tamx = tamy*Relaspecto;
+    float posy = (altoPantalla - tamy) * 0.5f;
+    float inicio = anchoPantalla + tamx + 40.0f;
+    float fin = anchoPantalla - tamx;
+    float posx = inicio + (fin-inicio)*f;
+    return {posx, posy, tamx, tamy};
+}
+
+void animacionDiario(
+    Texture2D texturaDiario,
+    float& animentrada
+){
+    float tf = GetFrameTime();
+    float f = 0.0f;
+    Rectangle dstDiario = DistDiario(animentrada, f);
+
+    float anchoPantalla = (float)GetScreenWidth();
+    Vector2 mousepos = GetMousePosition();
+    const char* etiquetas[4] = {"Codex", "Personajes", "Inventario", "Notas"};
+    float altoFlecha = 150.0f;
+    float anchoFlecha = altoFlecha * ((float)texturaFlechaBlanca.width / (float)texturaFlechaBlanca.height);
+    float separacion= 15.0f;
+    float baseY = 45.0f;
+
+    //flechaBlanca
+
+    for(int i = 0; i<4; i++){
+
+        float inicio = dstDiario.x - (anchoFlecha * 0.5f); //mitad oculta
+        float fin = dstDiario.x - anchoFlecha + 25.0f;
+        float sua = 1.0f - powf(1.0f - animFlecha[i], 3.0f); //suavizado
+        float Dest = inicio + (fin - inicio) * sua;
+        float posx = Dest;
+        float posy = baseY + i * (altoFlecha + separacion);
+        
+        Rectangle rectFlecha = {posx, posy, anchoFlecha, altoFlecha};
+        bool hoverFlecha = CheckCollisionPointRec(mousepos, rectFlecha);
+        if(CheckCollisionPointRec(mousepos, dstDiario)){
+            hoverFlecha = false;
+        }
+
+        float obj = (hoverFlecha || i == seccionA) ? 1.0f : 0.0f;
+        float velFlecha = 8.0f;
+
+        if(animFlecha[i] < obj){
+            animFlecha[i] += tf * velFlecha;
+
+            if(animFlecha[i] > obj) animFlecha[i] = obj;
+        }else if (animFlecha[i] > obj){
+            animFlecha[i] -= tf* velFlecha;
+            if(animFlecha[i] < obj) animFlecha[i] = obj;
+        }
+
+        if(IsTextureValid(texturaFlechaBlanca)){
+            Rectangle FB = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
+            DrawTexturePro(texturaFlechaBlanca, FB, rectFlecha, {0.0f, 0.0f}, 0.0f, WHITE);   
+        }else{
+            DrawRectangleRec(rectFlecha, (i == seccionA) ? BLACK : RED);
+        }
+
+        int postexto = MeasureText(etiquetas[i], 30);
+        int textox = (int)(rectFlecha.x + (rectFlecha.width - postexto) * 0.15f);
+        int textoy = (int)(rectFlecha.y + (rectFlecha.height - 30) * 0.5f);
+        DrawText(etiquetas[i], textox, textoy, 30, BLACK);
+
+        if(hoverFlecha && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            seccionA = i;
+        }
+    }
+
+    //Flecha Roja
+
+    float altoRoja = 150.0f;
+    float anchoRoja = altoRoja * ((float)texturaFlechaRoja.width / (float)texturaFlechaRoja.height);
+    float inicioRoja = dstDiario.x - (anchoRoja * 0.5f);
+    float finRoja = dstDiario.x - anchoRoja + 25.0f;
+    float mFueraR = anchoPantalla + anchoRoja + 40.0f;
+    float suaCerrar = 1.0f - pow(1.0f - animCerrar, 3.0f);
+    float DestR = inicioRoja + (finRoja - inicioRoja) * suaCerrar;
+    float margensuperior = 45.0f;
+    float posYR = dstDiario.y + dstDiario.height - altoRoja - margensuperior;
+    Rectangle rectRoja = {mFueraR + (DestR - mFueraR) * f, posYR, anchoRoja, altoRoja};
+    bool hoverRoja = CheckCollisionPointRec(mousepos,rectRoja);
+    float cerrarRoja = hoverRoja ? 1.0f : 0.0f;
+    if(CheckCollisionPointRec(mousepos, dstDiario)){
+        hoverRoja = false;
+    }
+
+    if(animCerrar < cerrarRoja){
+        animCerrar += tf * 8.0f;
+
+        if(animCerrar > 1.0f){
+            animCerrar = 1.0f;
+        }
+
+    }else if(animCerrar > cerrarRoja){
+        animCerrar -= tf * 8.0f;
+
+        if(animCerrar > 0.0f){
+            animCerrar = 0.0f;
+        }
+    }
+    
+    if(IsTextureValid(texturaFlechaRoja)){
+        Rectangle FR = {0.0f, 0.0f, (float)texturaFlechaRoja.width, (float)texturaFlechaRoja.height};
+        DrawTexturePro(texturaFlechaRoja, FR, rectRoja, {0.0f, 0.0f}, 0.0f, hoverRoja ? WHITE : WHITE);  
+    }else{
+        DrawRectangleRec(rectRoja, RED);
+    }
+
+    const char* textoRoja = "Cerrar";
+    int postextoR = MeasureText(textoRoja, 30);
+    int textoRx = (int)(rectRoja.x + (rectRoja.width - postextoR) * 0.15f);
+    int textoRy = (int)(rectRoja.y + (rectRoja.height - 30) * 0.5f);
+    DrawText(textoRoja, textoRx, textoRy, 30, BLACK);
+
+    if(hoverRoja && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        cerrando = true;
+    }
+
+    if(IsTextureValid(texturaDiario)){
+        Rectangle DiarioIm = {0.0f, 0.0f, (float)texturaDiario.width, (float)texturaDiario.height};
+        DrawTexturePro(texturaDiario, DiarioIm, dstDiario, {0.0f, 0.0f}, 0.0f, WHITE);
+    }
+
+    switch(seccionA){
+        case 0:
+            Codex(dstDiario);
+            break;
+        
+        case 1:
+            Personajes(dstDiario);
+            break;
+
+        case 2:
+            Inventario(dstDiario);
+            break;
+
+        case 3:
+            Notas(dstDiario);
+            break;
+
+    }
+}
+
+void Diario(float& animentrada){
+
+    animacionDiario(texturaDiario, animentrada);
+    
+}
+
+void validarDiario(){
+
+    float tf = GetFrameTime();
+    float anchoPantalla = (float)GetScreenWidth();
+    Vector2 mousepos = GetMousePosition();
+    float altoB = 150.0f;
+    float anchoB = altoB * ((float)texturaFlechaBlanca.width / (float)texturaFlechaBlanca.height);
+    float posBy = 50.0f;
+    float InicioB = anchoPantalla - (anchoB * 0.5f);
+    float finB = anchoPantalla - anchoB + 25.0f;
+    float posBx = InicioB + (finB - InicioB) * animDiario;
+    if(animFlecha[0] == 0.0f) posBx = InicioB;
+
+    Rectangle rectB = {posBx, posBy, anchoB, altoB};
+    bool hoverB = CheckCollisionPointRec(mousepos, rectB);
+    float velB = 5.0f;
+
+    if(IsTextureValid(texturaFlechaBlanca)){
+        Rectangle scF = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
+        DrawTexturePro(texturaFlechaBlanca, scF, rectB, {0.0f, 0.0f}, 0.0f, WHITE);
+
+    }else{
+        DrawRectangleRec(rectB, WHITE);
+    }
+
+    const char* textoDiario = "Diario";
+    int anchoTexto = MeasureText(textoDiario, 30);
+    int textox = (int)(rectB.x + (rectB.width - anchoTexto)* 0.15f);
+    int textoy = (int)(rectB.y + (rectB.height - 30)* 0.5f);
+    DrawText(textoDiario, textox, textoy, 30, hoverB ? RED: BLACK);
+
+    if(!diarioAbierto){
+        float objB = hoverB ? 1.0f : 0.0f;
+        
+        if(animDiario < objB){
+            animDiario += tf * velB;
+
+            if(animDiario > objB) animDiario = objB;
+        }else if (animDiario > objB){
+            animDiario -= tf* velB;
+            if(animDiario < objB) animDiario = objB;
+        }
+
+        if(hoverB && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            diarioAbierto=true;
+            cerrando = false;
+            animentrada = 0.0f;
+            animDiario = 0.0f;
+            seccionA = 0;
+            animFlecha[0] = 1.0f;
+            animFlecha[1] = 0.0f;
+            animFlecha[2] = 0.0f;
+            animFlecha[3] = 0.0f;
+        }
+    }else{
+        
+        Diario(animentrada);
+    }
+}
+
 
 
     //PANTALLA
@@ -1041,8 +1437,7 @@ Pantalla pantallaMenu() {
     Rectangle botonPLAY = {300, 200, 200, 50};
     Rectangle botonSALIR = {300, 300, 200, 50};
     DrawRectangleRec(botonPLAY, BLUE);
-    Texture2D imgPlay = LoadTexture("assets/images/Menu/play.png");
-    DrawTexturePro(imgPlay, {0, 0, (float)imgPlay.width, (float)imgPlay.height}, botonPLAY, {0, 0}, 0.0f, WHITE);
+    DrawTexturePro(texturaPlay, {0, 0, (float)texturaPlay.width, (float)texturaPlay.height}, botonPLAY, {0, 0}, 0.0f, WHITE);
 
     if (CheckCollisionPointRec(GetMousePosition(), botonPLAY)) {
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
@@ -1071,6 +1466,7 @@ void mapa() {
     dibujarOscuridad();
     Vida();         
     dibujarNombreSala();
+    validarDiario();
 }
 
 void GameOver(){
@@ -1096,4 +1492,3 @@ void GameOver(){
     tiempoFeedback = 0.0f;
     pausado = false;
 }
-
