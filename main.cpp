@@ -347,6 +347,7 @@ Texture2D texturad;
 Texture2D texturaPiso;
 Texture2D texturaPuerta;
 Texture2D texturaDiario;
+Texture2D texturaSlot;
 Texture2D texturaFlechaBlanca;
 Texture2D texturaFlechaRoja;
 Texture2D texturaFlechaDiario;
@@ -450,7 +451,6 @@ int main() {
             CloseWindow();
         }
         BeginDrawing();
-        DrawTexture(texturaCursor, (int)mouse.x, (int)mouse.y, WHITE);
         switch (PantallaActual) {
             case CARGA:
                 progresoReal += GetFrameTime() * 10.0f;   // 100 / 20 = 5 segundos
@@ -493,7 +493,6 @@ int main() {
                     DrawText("PAUSA", GetScreenWidth() / 2 - 80, GetScreenHeight() / 2 - 100, 40, WHITE);
                     DrawText("ESC - Continuar", GetScreenWidth() / 2 - 120, GetScreenHeight() / 2, 30, WHITE);
                 }
-                DrawTexture(texturaCursor, ( int)mouse.x, (int)mouse.y, WHITE);
             
                 break;
 
@@ -507,6 +506,9 @@ int main() {
                 }
                 break;
         }
+
+        DrawTexture(texturaCursor, (int)mouse.x, (int)mouse.y, WHITE);
+
         EndDrawing();
     }
     guardarPartida();
@@ -599,6 +601,7 @@ void CargarTexturas() {
     texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png");
     texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
     texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.png");
+        texturaSlot = LoadTexture("assets/images/Game/slot.png");
     texturaCursor = LoadTexture("assets/images/Game/cursor.png");
 
     Piz = LoadTexture("assets/images/Game/PI.png");
@@ -634,10 +637,10 @@ void CargarTexturas() {
 
     fuenteDiario = LoadFontEx("assets/Media/TELETYPE1945-1985.ttf", 48, 0, 0);
     fuenteNotas = LoadFontEx("assets/Media/DK Crayon Crumble.ttf", 20, 0, 0);
-    llaveC = {"Llave corazón", "Una llave en forma de corazón", LoadTexture("assets/images/Game/llave1.png"), 100};
-    llaveD = {"Llave diamante", "Una llave en forma de diamante", LoadTexture("assets/images/Game/llave2.png"), 100};
-    llaveT = {"llave trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 100};
-    llaveP = {"llave pico", "Una llave en forma de pico", LoadTexture("assets/images/Game/llave4.png"), 100};
+    llaveC = {"Llave de corazon", "Una llave en forma de corazon", LoadTexture("assets/images/Game/llave1.png"), 100};
+    llaveD = {"Llave de diamante", "Una llave en forma de diamante", LoadTexture("assets/images/Game/llave2.png"), 100};
+    llaveT = {"llave de trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 100};
+    llaveP = {"llave de pico", "Una llave en forma de pico", LoadTexture("assets/images/Game/llave4.png"), 100};
 
 }
 
@@ -1549,44 +1552,45 @@ void Inventario(Rectangle dstDiario){
 
     float iniciox = dstDiario.x + dstDiario.width * 0.13f;
     float inicioy = dstDiario.y + dstDiario.height * 0.180f;
-    float areaAncho = dstDiario.width * 0.70f;
-    float areaAlto = dstDiario.height * 0.70f;
+    float areaAncho = 156.0f;
+    float areaAlto = 156.0f;
     float espacio = dstDiario.width * 0.012f;
     int indice = 0;
     
     const int  columnas = 4;
     const int filas = 5;
-
-    Color vacio = {197, 187, 174, 255};
-    Color ocupado = {185, 169, 147, 255};
+    items* itemHover = nullptr;
+    Color ocupado = {93, 59, 47, 255};
 
     DrawTextEx(fuenteDiario, "ITEMS", {dstDiario.x + 350.0f, dstDiario.y + 70.0f}, 100.0f, 1.0f, Color{65, 54, 39, 255});
-
     sort(InventarioDentro.begin(), InventarioDentro.end(),[](const items& a, const items& b){return a.prioridad > b.prioridad;});
-    //if(InventarioFuera.empty() && InventarioDentro.empty()){
-        //DrawText("Inventario vacio", (int)(dstDiario.x + 50.0f), (int)(dstDiario.y + 100.0f), 30, BLACK);
-    //}
 
-    float slotTam = (areaAncho - espacio * (columnas - 1)) / columnas;
+    float slotx = (float)texturaSlot.width;
+    float sloty = (float)texturaSlot.height;
     Vector2 mouse = GetMousePosition();
 
     for(int fila = 0; fila < filas; fila++){
         for(int columna= 0; columna < columnas; columna++){
 
             bool ocupados = indice < (int)InventarioDentro.size();
-            float x = iniciox + columna * (slotTam + espacio);
-            float y = inicioy + fila * (slotTam + espacio);
-            Rectangle slot = {x, y, slotTam, slotTam};
+            float x = iniciox + columna * (slotx + espacio);
+            float y = inicioy + fila * (sloty + espacio);
+            Rectangle slot = {x, y, (float)texturaSlot.width, (float)texturaSlot.height};
+            DrawTexturePro(texturaSlot, {0,0,(float)texturaSlot.width,(float)texturaSlot.height}, slot, {0,0}, 0, ocupados ? ocupado : WHITE);
 
-            DrawRectangleRec(slot, ocupados ? ocupado : vacio);
             if(ocupados){
                 Texture2D icono = InventarioDentro[indice].icono;
                 float escala = 0.20;
                 float iconw = icono.width * escala;
                 float iconoH = icono.height * escala;
                 Rectangle src = {0, 0, (float)icono.width, (float)icono.height};
-                Rectangle dst = {x + (slotTam - iconw)/2, y + (slotTam - iconoH)/2, iconw, iconoH};
+                Rectangle dst = {x + (slotx - iconw)/2, y + (sloty - iconoH)/2, iconw, iconoH};
                 DrawTexturePro(icono, src, dst, {0,0}, 0, WHITE);
+
+                if(CheckCollisionPointRec(mouse, slot)){
+                    itemHover = &InventarioDentro[indice];
+
+                }
                 
             }
 
@@ -1594,10 +1598,23 @@ void Inventario(Rectangle dstDiario){
         }
     }
 
-    //for(size_t i=0; i<InventarioFuera.size(); i++){
-
-    //}
-
+    if(itemHover != nullptr){
+    
+        float tamTitulo = 28.0f;
+        float tamDesc = 20.0f;
+        float padding = 15.0f;
+        Vector2 tamNombre = MeasureTextEx(fuenteDiario,itemHover->nombre.c_str(),tamTitulo,1.0f);
+        Vector2 tamDescripcion = MeasureTextEx(fuenteDiario,itemHover->descripcion.c_str(),tamDesc, 1.0f);
+        float anchoTexto = max(tamNombre.x, tamDescripcion.x);
+        float anchoInfo = anchoTexto + padding * 2;
+        float altoInfo = tamNombre.y + tamDescripcion.y + padding * 3;
+        float infox = mouse.x + 20;
+        float infoy = mouse. y;
+        DrawRectangle(infox, infoy,anchoInfo, altoInfo, Color{65, 54,39,240});
+        DrawRectangleLinesEx({infox, infoy, anchoInfo, altoInfo}, 2, Color{197, 187, 174,255});
+        DrawTextEx(fuenteDiario,itemHover->nombre.c_str(), {infox + padding, infoy + padding}, tamTitulo, 1.0f, WHITE);
+        DrawTextEx(fuenteDiario, itemHover->descripcion.c_str(), {infox + padding, infoy + tamNombre.y + padding * 2}, tamDesc, 1.0f, WHITE);
+    }
 } 
 
 void Notas(Rectangle dstDiario){
