@@ -322,7 +322,8 @@ int main() {
     trampaPinchos = Pinchos(vector<Texture2D>{spikes_0, spikes_1, spikes_2, spikes_3});
 
     //Audio
-    musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
+    //musicaFondo = LoadMusicStream("assets/sounds/M1.mp3");
+    musicaFondo = LoadMusicStream("assets/sounds/ajio.mp3");
     musicaFondo.looping = true;
     SetMusicVolume(musicaFondo, 0.5f);
     PlayMusicStream(musicaFondo);
