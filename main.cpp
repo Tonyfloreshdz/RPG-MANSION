@@ -1640,7 +1640,7 @@ void InicializarNPCs(int personajeSeleccionado){
     ferber.sprite = LoadTexture("assets/images/Game/npc/Ferber.png");
     ferber.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
     ferber.posicion = {3,3};
-    ferber.mapa = 5;
+    ferber.mapa = 1;
     ferber.dialogos = {
         ":v",
         "PROTA: mmhuevo"
