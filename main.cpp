@@ -1493,7 +1493,6 @@ void Personajes(Rectangle dstDiario){
 
 }
 
-
 vector<items>InventarioFuera;
 vector<items>InventarioDentro;
 
@@ -1534,18 +1533,10 @@ void recogerObjetos(){
 }
 
 void InicializarObjetos(){
-    objetosMapa.push_back({
-        llaveC, 1, {5,3}, false
-    });
-    objetosMapa.push_back({
-        llaveD, 2, {6,3}, false
-    });
-    objetosMapa.push_back({
-        llaveT, 3, {6,3}, false
-    });
-    objetosMapa.push_back({
-        llaveP, 4, {3,3}, false
-    });
+    objetosMapa.push_back({llaveC, 1, {5,3}, false});
+    objetosMapa.push_back({llaveD, 2, {6,3}, false});
+    objetosMapa.push_back({llaveT, 3, {6,3}, false});
+    objetosMapa.push_back({llaveP, 4, {3,3}, false});
 }
     
 void Inventario(Rectangle dstDiario){
