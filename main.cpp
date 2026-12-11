@@ -409,6 +409,7 @@ Texture2D mimic3;
 
 Font fuenteDiario;
 Font fuenteNotas;
+Font fuenteDialogos;
 
 items llaveC;
 items llaveD;
@@ -635,7 +636,7 @@ void CargarTexturas() {
     texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png");
     texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
     texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.png");
-        texturaSlot = LoadTexture("assets/images/Game/slot.png");
+    texturaSlot = LoadTexture("assets/images/Game/slot.png");
     texturaCursor = LoadTexture("assets/images/Game/cursor.png");
 
     Piz = LoadTexture("assets/images/Game/PI.png");
@@ -671,6 +672,7 @@ void CargarTexturas() {
 
     fuenteDiario = LoadFontEx("assets/Media/TELETYPE1945-1985.ttf", 48, 0, 0);
     fuenteNotas = LoadFontEx("assets/Media/DK Crayon Crumble.ttf", 20, 0, 0);
+    fuenteDialogos = LoadFontEx("assets/Media/ELEGANT TYPEWRITER Regular.ttf", 20, 0, 0);
     llaveC = {"Llave de corazon", "Una llave en forma de corazon", LoadTexture("assets/images/Game/llave1.png"), 100};
     llaveD = {"Llave de diamante", "Una llave en forma de diamante", LoadTexture("assets/images/Game/llave2.png"), 100};
     llaveT = {"llave de trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 100};
@@ -1453,16 +1455,15 @@ void detectarNPC(){
             conversacionActiva = true;
             lineaDialogo = 0;
         }
+    }
 
-        if(conversacionActiva && IsKeyPressed(KEY_SPACE)){
-            lineaDialogo++;
+    if(conversacionActiva && IsKeyPressed(KEY_SPACE)){
+        lineaDialogo++;
 
-            if(lineaDialogo >= npcCercano->dialogos.size()){
-                conversacionActiva = false;
-                lineaDialogo = 0;
-            }
+        if(lineaDialogo >= npcCercano->dialogos.size()){
+            conversacionActiva = false;
+            lineaDialogo = 0;
         }
-    
     }
 }
 
@@ -1572,6 +1573,44 @@ void Personajes(Rectangle dstDiario){
 
 }
 
+void InicializarNPCs(int personajeSeleccionado){
+    NPC ferber;
+    ferber.nombre = "Ferber";
+    ferber.sprite = LoadTexture("assets/images/Game/npc/Ferber.png");
+    ferber.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
+    ferber.posicion = {5,3};
+    ferber.mapa = 0;
+    ferber.dialogos = {
+        ":v",
+        "PROTA: mmhuevo"
+    };
+    npcs.push_back(ferber);
+
+    NPC avaron;
+    avaron.nombre = "Ávaron";
+    avaron.sprite = LoadTexture("assets/images/Game/npc/Avaron.png");
+    avaron.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
+    avaron.posicion = {8,4};
+    avaron.mapa = 3;
+    avaron.dialogos = {
+        ":P",
+        "PROTA: shet"
+    };
+    npcs.push_back(avaron);
+
+    NPC soul;
+    soul.nombre = "Soul";
+    soul.sprite = LoadTexture("assets/images/Game/npc/Soul.png");
+    soul.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
+    soul.posicion = {5,3};
+    soul.mapa = 0;
+    soul.dialogos = {
+        ":v",
+        "PROTA: mmhuevo"
+    };
+    npcs.push_back(soul);
+}
+
 vector<items>InventarioFuera;
 vector<items>InventarioDentro;
 
@@ -1616,44 +1655,6 @@ void InicializarObjetos(){
     objetosMapa.push_back({llaveD, 2, {6,3}, false});
     objetosMapa.push_back({llaveT, 3, {6,3}, false});
     objetosMapa.push_back({llaveP, 4, {3,3}, false});
-}
-
-void InicializarNPCs(int personajeSeleccionado){
-    NPC ferber;
-    ferber.nombre = "Ferber";
-    ferber.sprite = LoadTexture("assets/images/Game/npc/Ferber.png");
-    ferber.retrato = LoadTexture("assets/images/Game/npc/CropFerber.png");
-    ferber.posicion = {5,3};
-    ferber.mapa = 0;
-    ferber.dialogos = {
-        "FERBER: :v",
-        "PROTA: mmhuevo"
-    };
-    npcs.push_back(ferber);
-
-    NPC avaron;
-    avaron.nombre = "Ávaron";
-    avaron.sprite = LoadTexture("assets/images/Game/npc/Avaron.png");
-    avaron.retrato = LoadTexture("assets/images/Game/npc/CropAvaron.png");
-    avaron.posicion = {8,4};
-    avaron.mapa = 3;
-    avaron.dialogos = {
-        "AVARON: :P",
-        "PROTA: shet"
-    };
-    npcs.push_back(avaron);
-
-    NPC soul;
-    soul.nombre = "Soul";
-    soul.sprite = LoadTexture("assets/images/Game/npc/Soul.png");
-    soul.retrato = LoadTexture("assets/images/Game/npc/CropSoul.png");
-    soul.posicion = {5,3};
-    soul.mapa = 0;
-    soul.dialogos = {
-        "SOUL: :v",
-        "PROTA: mmhuevo"
-    };
-    npcs.push_back(soul);
 }
     
 void Inventario(Rectangle dstDiario){
@@ -1929,21 +1930,23 @@ void validarDiario(){
     bool hoverB = CheckCollisionPointRec(mousepos, rectB);
     float velB = 5.0f;
 
-    if(IsTextureValid(texturaFlechaBlanca)){
-        Rectangle scF = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
-        DrawTexturePro(texturaFlechaBlanca, scF, rectB, {0.0f, 0.0f}, 0.0f, WHITE);
+    if(!conversacionActiva){
+        if(IsTextureValid(texturaFlechaBlanca)){
+            Rectangle scF = {0.0f, 0.0f, (float)texturaFlechaBlanca.width, (float)texturaFlechaBlanca.height};
+            DrawTexturePro(texturaFlechaBlanca, scF, rectB, {0.0f, 0.0f}, 0.0f, WHITE);
 
-    }else{
-        DrawRectangleRec(rectB, WHITE);
+        }else{
+            DrawRectangleRec(rectB, WHITE);
+        }
+
+        const char* textoDiario = "Diario";
+        int anchoTexto = MeasureText(textoDiario, 30);
+        int textox = (int)(rectB.x + (rectB.width - anchoTexto)* 0.15f);
+        int textoy = (int)(rectB.y + (rectB.height - 30)* 0.5f);
+        DrawText(textoDiario, textox, textoy, 30, hoverB ? RED: BLACK);
     }
 
-    const char* textoDiario = "Diario";
-    int anchoTexto = MeasureText(textoDiario, 30);
-    int textox = (int)(rectB.x + (rectB.width - anchoTexto)* 0.15f);
-    int textoy = (int)(rectB.y + (rectB.height - 30)* 0.5f);
-    DrawText(textoDiario, textox, textoy, 30, hoverB ? RED: BLACK);
-
-    if(!diarioAbierto && !conversacionActiva){
+    if(!diarioAbierto){
         float objB = hoverB ? 1.0f : 0.0f;
         
         if(animDiario < objB){
@@ -1955,7 +1958,7 @@ void validarDiario(){
             if(animDiario < objB) animDiario = objB;
         }
 
-        if(hoverB && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !conversacionActiva){
+        if(hoverB && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             PlaySound(sonidoPagina);
             diarioAbierto=true;
             cerrando = false;
@@ -1995,8 +1998,8 @@ void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& text
     Rectangle nombreBox= {cajaX +10, cajaY -75, 220, 60};
     DrawRectangleRec(nombreBox, BLACK);
     DrawRectangleLinesEx(nombreBox, 3, RAYWHITE);
-    DrawText(nombreMostrar.c_str(), nombreBox.x + 20, nombreBox.y +15, 30, WHITE);
-    DrawTextEx(fuenteDiario, texto.c_str(),{cajaX + 30, cajaY + 40}, 35, 1, WHITE);
+    DrawText(nombreMostrar.c_str(), nombreBox.x + 20, nombreBox.y +15, 30, RAYWHITE);
+    DrawTextEx(fuenteDialogos, texto.c_str(),{cajaX + 30, cajaY + 40}, 35, 1, WHITE);
     DrawText(">", cajaX + cajaW - 50, cajaY + cajaH - 50, 40, RAYWHITE);
 
     if(texto.find("PROTA:") == 0){
@@ -2089,12 +2092,14 @@ Pantalla SeleccionPersonaje(){
     if(hover1 && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
         personajeSeleccionado = 1;
         TexturasJugadores(1);
+        InicializarNPCs(1);
         return JUEGO;
     }
 
     if(hover2 && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
         personajeSeleccionado = 2;
         TexturasJugadores(2);
+        InicializarNPCs(2);
         return JUEGO;
     }
 
@@ -2142,6 +2147,7 @@ void mapa() {
 
     actualizarNombreSala();
     dibujarEscena();
+    detectarNPC();
     recogerObjetos();
     dibujarUIEnigma();
     dibujarUIMimic();
