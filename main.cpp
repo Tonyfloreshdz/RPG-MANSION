@@ -107,6 +107,7 @@ struct objetoMapa{
 };
 
 struct NPC{
+    int id;
     string nombre;
     Texture2D sprite;
     Texture2D retrato;
@@ -579,7 +580,7 @@ Vector2 celdaAPixeles(Pos celda) {
 void TexturasJugadores(int personajeSeleccionado){
     if(personajeSeleccionado == 1){
 
-        string prota = "MADISON";
+        prota = "MADISON";
 
         retratoProta = LoadTexture("assets/images/Game/Jugador/Run3.png");
         
@@ -607,7 +608,7 @@ void TexturasJugadores(int personajeSeleccionado){
 
     if(personajeSeleccionado == 2){
 
-        string prota = "LUCIO";
+        prota = "LUCIO";
 
         retratoProta = LoadTexture("assets/images/Game/Jugador2/n3.png");
             
@@ -967,6 +968,15 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
     if ((valorCelda == 2 || valorCelda == 8 ||
         valorCelda == 13 || valorCelda == 11) && puertaAbierta == false) { // 2 = puerta cerrada
         return false;
+    }
+
+    for(auto& npc : npcs){
+        if(npc.mapa != mapaActual)
+            continue;
+
+        if(npc.posicion.x == posicion.x && npc.posicion.y == posicion.y){
+            return false;
+        }
     }
     return true;
 
@@ -1629,8 +1639,8 @@ void InicializarNPCs(int personajeSeleccionado){
     ferber.nombre = "Ferber";
     ferber.sprite = LoadTexture("assets/images/Game/npc/Ferber.png");
     ferber.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
-    ferber.posicion = {5,3};
-    ferber.mapa = 0;
+    ferber.posicion = {3,3};
+    ferber.mapa = 5;
     ferber.dialogos = {
         ":v",
         "PROTA: mmhuevo"
@@ -2029,8 +2039,19 @@ void validarDiario(){
 
 void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& texto){
     
-    string nombreMostrar = prota;
+    string nombreMostrar = nombre;
     Texture2D retratoMostrar = texturaRetrato;
+    string textoMostrar = texto;
+    
+    if(texto.find("PROTA:") == 0){
+        nombreMostrar = prota;
+        retratoMostrar = retratoProta;
+        textoMostrar = texto.substr(7);
+    }else{
+        nombreMostrar = nombre;
+        retratoMostrar = texturaRetrato;
+    }
+
     float cajaX = 20;
     float cajaY = GetScreenHeight() - 250;
     float cajaW = GetScreenWidth() - 40;
@@ -2050,15 +2071,9 @@ void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& text
     DrawRectangleRec(nombreBox, BLACK);
     DrawRectangleLinesEx(nombreBox, 3, RAYWHITE);
     DrawText(nombreMostrar.c_str(), nombreBox.x + 20, nombreBox.y +15, 30, RAYWHITE);
-    DrawTextEx(fuenteDialogos, texto.c_str(),{cajaX + 30, cajaY + 40}, 35, 1, WHITE);
+    DrawTextEx(fuenteDialogos, textoMostrar.c_str(),{cajaX + 30, cajaY + 40}, 35, 1, WHITE);
     DrawText(">", cajaX + cajaW - 50, cajaY + cajaH - 50, 40, RAYWHITE);
 
-    if(texto.find("PROTA:") == 0){
-        nombreMostrar = prota;
-        retratoMostrar = retratoProta;
-    }else{
-        retratoMostrar = texturaRetrato;
-    }
 
 }
 
@@ -2191,7 +2206,7 @@ void mapa() {
     manejarEnigma();
     manejarMimic();
 
-    if (!mostrandoEnigma && !trampaMimic.Despierto_m()) {
+    if (!mostrandoEnigma && !trampaMimic.Despierto_m() && !conversacionActiva) {
         moverJugador();
         
     }
