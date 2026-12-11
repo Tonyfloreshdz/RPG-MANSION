@@ -237,6 +237,7 @@ Acido trampaAcido(vector<Texture2D>{});
 Mimic trampaMimic(vector<Texture2D>{});
     // Enigmas
 bool mostrandoEnigma = false;
+bool conversacionActiva = false;
 string mensajeFeedback = "";
 float tiempoFeedback = 0.0f;
     //Diario
@@ -1838,7 +1839,7 @@ void validarDiario(){
             if(animDiario < objB) animDiario = objB;
         }
 
-        if(hoverB && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+        if(hoverB && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !conversacionActiva){
             PlaySound(sonidoPagina);
             diarioAbierto=true;
             cerrando = false;
@@ -1854,6 +1855,39 @@ void validarDiario(){
         
         Diario(animentrada);
     }
+}
+
+struct NPC{
+    string nombre;
+    Texture2D sprite;
+    Texture2D retrato;
+    Pos posicion;
+    int mapa;
+    vector<string> dialogos;
+};
+
+void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& texto){
+    float cajaX = 20;
+    float cajaY = GetScreenHeight() - 250;
+    float cajaW = GetScreenWidth() - 40;
+    float cajaH = 220;
+    float retratoTam = 180;
+
+    DrawRectangle(cajaX, cajaY, cajaW, cajaH, BLACK);
+    DrawRectangleLinesEx({cajaX, cajaY, cajaW, cajaH}, 4, RAYWHITE);
+
+    Rectangle src = {0, 0, (float)texturaRetrato.width, (float)texturaRetrato.height};
+    Rectangle dst = {cajaX + cajaW - retratoTam - 10, cajaY - retratoTam - 10, retratoTam, retratoTam};
+    DrawRectangle(dst.x - 5, dst.y -5, dst.width + 10, dst.height + 10, BLACK);
+    DrawRectangleLinesEx({dst.x - 5, dst.y - 5, dst.width + 10, dst.height +10}, 3, RAYWHITE);
+    DrawTexturePro(texturaRetrato, src, dst, {0,0}, 0, WHITE);
+
+    Rectangle nombreBox= {cajaX +10, cajaY -75, 220, 60};
+    DrawRectangleRec(nombreBox, BLACK);
+    DrawRectangleLinesEx(nombreBox, 3, RAYWHITE);
+    DrawText(nombre.c_str(), nombreBox.x + 20, nombreBox.y +15, 30, WHITE);
+    DrawText(">", cajaX + cajaW - 50, cajaY + cajaH - 50, 40, RAYWHITE);
+
 }
 
     //PANTALLA
