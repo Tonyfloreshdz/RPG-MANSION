@@ -228,6 +228,7 @@ float animDiario = 0.0f;
 float animentrada = 0.0f;
 float tiempoNombre = 0.0f;        
     // Jugador
+string prota = " ";
 JUGADOR jugador = {1, 1, 3.0f, 3.0f};
 Pos jugadorPos = {1, 1};          
 Vector2 jugadorPixeles = {50, 50};
@@ -257,8 +258,14 @@ float animFlecha[4] = {1.0f, 0.0f, 0.0f, 0.0f};
 float animCerrar = 0.0f;
 int paginaCodex = 0;
 int paginaNotas = 0;
+void InicializarNPCs(int personajeSeleccionado);
+void dibujarNPCs();
+void detectarNPC();
+void Dialogos(Texture2D retrato, const string& nombre, const string&texto);
 vector<objetoMapa> objetosMapa;
 vector<NPC> npcs;
+NPC* npcCercano = nullptr;
+int lineaDialogo = 0;
 vector<CodexNotas> codex = {
     {"INTRODUCCIÓN", "assets/codex/prueba.txt", true},
     {"NOTA 1", "assets/codex/nota1.txt", true}
@@ -354,6 +361,7 @@ Texture2D texturaJugador2;
 //NPC
 Texture2D NPCsprite;
 Texture2D texturaRetrato;
+Texture2D retratoProta;
 
 Texture2D texturaPlay;
     //Mapa
@@ -435,6 +443,7 @@ int main() {
     MapasJuego();
     Capasjuego();
     InicializarObjetos();
+    InicializarNPCs(personajeSeleccionado);
 
     listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
@@ -557,21 +566,12 @@ Vector2 celdaAPixeles(Pos celda) {
     return pixeles;
 }
 
-void TexturasNPC(int npcActual){
-    if(npcActual == 0){ //Ferber;
-        NPCsprite = LoadTexture("assets/images/Game/npc/Ferber.png");
-        texturaRetrato = LoadTexture("assets/images/Game/npc/spriteFerber.npc");
-    }else if (npcActual == 1){ //Ávaron
-        NPCsprite = LoadTexture("assets/images/Game/npc/Avaron.png");
-        texturaRetrato = LoadTexture("assets/images/Game/npc/spriteAvaron.npc");
-    }else if(npcActual == 2){ //Soul
-        NPCsprite = LoadTexture("assets/images/Game/npc/Soul.png");
-        texturaRetrato = LoadTexture("assets/images/Game/npc/spriteSoul.npc");
-    }
-}
-
 void TexturasJugadores(int personajeSeleccionado){
     if(personajeSeleccionado == 1){
+
+        string prota = "MADISON";
+
+        retratoProta = LoadTexture("assets/images/Game/Jugador/Run3.png");
         
         DOWN1 = LoadTexture("assets/images/Game/Jugador/Run1.png");
         DOWN2 = LoadTexture("assets/images/Game/Jugador/Run2.png");
@@ -596,6 +596,10 @@ void TexturasJugadores(int personajeSeleccionado){
     }
 
     if(personajeSeleccionado == 2){
+
+        string prota = "LUCIO";
+
+        retratoProta = LoadTexture("assets/images/Game/Jugador2/n3.png");
             
         DOWN1 = LoadTexture("assets/images/Game/Jugador2/n1.png");
         DOWN2 = LoadTexture("assets/images/Game/Jugador2/n2.png");
@@ -1287,12 +1291,6 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (
                 textura = trampaAcido.GetTextura();
             } else if (valorCelda == 16) {
                 textura = trampaMimic.GetTextura();
-            } else if (valorCelda == 17) {
-                for(auto& npc : npcs){
-                    if(mapaActual != npc.mapa) continue;
-
-                    DrawTexture(npc.sprite, npc.posicion.x * tamanoCelda, npc.posicion.y * tamanoCelda, WHITE);
-                }
             }
 
             Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
@@ -1416,12 +1414,57 @@ void dibujarEscena() {
     BeginMode2D(camara);
         dibujarMapa(listaMapas[mapaActual].celdas);   // capa de abajo
         dibujarObjetos();
+        dibujarNPCs();
         dibujarMapa(listaMapas[mapaActual].capa2);    // capa de encima
         dibujarJugador();
     EndMode2D();
 }
 
+void dibujarNPCs(){
+    for(auto& npc : npcs){
+        if(npc.mapa != mapaActual) continue;
 
+        
+        Rectangle src = {0, 0, (float)npc.sprite.width, (float)npc.sprite.height};
+
+        Rectangle dst ={npc.posicion.x * tamanoCelda, npc.posicion.y * tamanoCelda,(float)tamanoCelda, (float)tamanoCelda};
+
+        DrawTexturePro(npc.sprite,src,dst,{0,0},0,WHITE);
+    }
+}
+
+void detectarNPC(){
+    npcCercano = nullptr;
+
+    for(auto& npc : npcs){
+        if(npc.mapa != mapaActual) continue;
+
+        int dx = abs(jugadorPos.x - npc.posicion.x);
+        int dy = abs(jugadorPos.y - npc.posicion.y);
+        if(dx + dy <= 1){
+            npcCercano = &npc;
+            break;
+        }
+    }
+
+    if(npcCercano != nullptr && !conversacionActiva){
+        DrawText("Hablar [Q]", GetScreenWidth()/2 - 70, GetScreenHeight() - 100, 25, RED);
+        if(IsKeyPressed(KEY_Q)){
+            conversacionActiva = true;
+            lineaDialogo = 0;
+        }
+
+        if(conversacionActiva && IsKeyPressed(KEY_SPACE)){
+            lineaDialogo++;
+
+            if(lineaDialogo >= npcCercano->dialogos.size()){
+                conversacionActiva = false;
+                lineaDialogo = 0;
+            }
+        }
+    
+    }
+}
 
     //HUD
 void Vida(){
@@ -1573,6 +1616,44 @@ void InicializarObjetos(){
     objetosMapa.push_back({llaveD, 2, {6,3}, false});
     objetosMapa.push_back({llaveT, 3, {6,3}, false});
     objetosMapa.push_back({llaveP, 4, {3,3}, false});
+}
+
+void InicializarNPCs(int personajeSeleccionado){
+    NPC ferber;
+    ferber.nombre = "Ferber";
+    ferber.sprite = LoadTexture("assets/images/Game/npc/Ferber.png");
+    ferber.retrato = LoadTexture("assets/images/Game/npc/CropFerber.png");
+    ferber.posicion = {5,3};
+    ferber.mapa = 0;
+    ferber.dialogos = {
+        "FERBER: :v",
+        "PROTA: mmhuevo"
+    };
+    npcs.push_back(ferber);
+
+    NPC avaron;
+    avaron.nombre = "Ávaron";
+    avaron.sprite = LoadTexture("assets/images/Game/npc/Avaron.png");
+    avaron.retrato = LoadTexture("assets/images/Game/npc/CropAvaron.png");
+    avaron.posicion = {8,4};
+    avaron.mapa = 3;
+    avaron.dialogos = {
+        "AVARON: :P",
+        "PROTA: shet"
+    };
+    npcs.push_back(avaron);
+
+    NPC soul;
+    soul.nombre = "Soul";
+    soul.sprite = LoadTexture("assets/images/Game/npc/Soul.png");
+    soul.retrato = LoadTexture("assets/images/Game/npc/CropSoul.png");
+    soul.posicion = {5,3};
+    soul.mapa = 0;
+    soul.dialogos = {
+        "SOUL: :v",
+        "PROTA: mmhuevo"
+    };
+    npcs.push_back(soul);
 }
     
 void Inventario(Rectangle dstDiario){
@@ -1862,7 +1943,7 @@ void validarDiario(){
     int textoy = (int)(rectB.y + (rectB.height - 30)* 0.5f);
     DrawText(textoDiario, textox, textoy, 30, hoverB ? RED: BLACK);
 
-    if(!diarioAbierto){
+    if(!diarioAbierto && !conversacionActiva){
         float objB = hoverB ? 1.0f : 0.0f;
         
         if(animDiario < objB){
@@ -1893,6 +1974,9 @@ void validarDiario(){
 }
 
 void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& texto){
+    
+    string nombreMostrar = prota;
+    Texture2D retratoMostrar = texturaRetrato;
     float cajaX = 20;
     float cajaY = GetScreenHeight() - 250;
     float cajaW = GetScreenWidth() - 40;
@@ -1902,17 +1986,25 @@ void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& text
     DrawRectangle(cajaX, cajaY, cajaW, cajaH, BLACK);
     DrawRectangleLinesEx({cajaX, cajaY, cajaW, cajaH}, 4, RAYWHITE);
 
-    Rectangle src = {0, 0, (float)texturaRetrato.width, (float)texturaRetrato.height};
+    Rectangle src = {0, 0, (float)retratoMostrar.width, (float)retratoMostrar.height};
     Rectangle dst = {cajaX + cajaW - retratoTam - 10, cajaY - retratoTam - 10, retratoTam, retratoTam};
     DrawRectangle(dst.x - 5, dst.y -5, dst.width + 10, dst.height + 10, BLACK);
     DrawRectangleLinesEx({dst.x - 5, dst.y - 5, dst.width + 10, dst.height +10}, 3, RAYWHITE);
-    DrawTexturePro(texturaRetrato, src, dst, {0,0}, 0, WHITE);
+    DrawTexturePro(retratoMostrar, src, dst, {0,0}, 0, WHITE);
 
     Rectangle nombreBox= {cajaX +10, cajaY -75, 220, 60};
     DrawRectangleRec(nombreBox, BLACK);
     DrawRectangleLinesEx(nombreBox, 3, RAYWHITE);
-    DrawText(nombre.c_str(), nombreBox.x + 20, nombreBox.y +15, 30, WHITE);
+    DrawText(nombreMostrar.c_str(), nombreBox.x + 20, nombreBox.y +15, 30, WHITE);
+    DrawTextEx(fuenteDiario, texto.c_str(),{cajaX + 30, cajaY + 40}, 35, 1, WHITE);
     DrawText(">", cajaX + cajaW - 50, cajaY + cajaH - 50, 40, RAYWHITE);
+
+    if(texto.find("PROTA:") == 0){
+        nombreMostrar = prota;
+        retratoMostrar = retratoProta;
+    }else{
+        retratoMostrar = texturaRetrato;
+    }
 
 }
 
@@ -2058,6 +2150,10 @@ void mapa() {
     dibujarNombreSala();
     revisarTrampas();
     validarDiario();
+
+    if(conversacionActiva && npcCercano != nullptr){
+        Dialogos(npcCercano->retrato, npcCercano->nombre, npcCercano->dialogos[lineaDialogo]);
+    }
 }
 
 void GameOver(){
