@@ -352,6 +352,14 @@ Texture2D texturaFlechaBlanca;
 Texture2D texturaFlechaRoja;
 Texture2D texturaFlechaDiario;
 Texture2D texturaCursor;
+    //Interiores
+Texture2D CamaA;
+Texture2D CamaA_A;
+Texture2D CamaA_R;
+Texture2D CamaB;
+Texture2D CamaB_A;
+Texture2D CamaB_R;
+Texture2D V;
 
 Texture2D Pdr;
 Texture2D Piz;
@@ -489,6 +497,7 @@ int main() {
                     }
                 } else {
                     dibujarEscena();
+                    dibujarOscuridad();
                     DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.5f));
                     DrawText("PAUSA", GetScreenWidth() / 2 - 80, GetScreenHeight() / 2 - 100, 40, WHITE);
                     DrawText("ESC - Continuar", GetScreenWidth() / 2 - 120, GetScreenHeight() / 2, 30, WHITE);
@@ -601,8 +610,15 @@ void CargarTexturas() {
     texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png");
     texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
     texturaFlechaDiario = LoadTexture("assets/images/Game/flechaIZ.png");
-        texturaSlot = LoadTexture("assets/images/Game/slot.png");
+    texturaSlot = LoadTexture("assets/images/Game/slot.png");
     texturaCursor = LoadTexture("assets/images/Game/cursor.png");
+    CamaA = LoadTexture("assets/images/Game/Interiores/CamA.png");
+    CamaA_A = LoadTexture("assets/images/Game/Interiores/CamA_A.png");
+    CamaA_R  = LoadTexture("assets/images/Game/Interiores/CamA_R.png");
+    CamaB = LoadTexture("assets/images/Game/Interiores/CamB.png");
+    CamaB_A = LoadTexture("assets/images/Game/Interiores/CamB_A.png");
+    CamaB_R  = LoadTexture("assets/images/Game/Interiores/CamB_R.png");
+    V  = LoadTexture("assets/images/Game/Interiores/Ventana.png");
 
     Piz = LoadTexture("assets/images/Game/PI.png");
     Pdr = LoadTexture("assets/images/Game/PD.png");
@@ -756,24 +772,24 @@ void MapasJuego() {
 
     listaMapas[4].celdas = {
         {5,1,1,1,1,1,4},
-        {5,0,0,0,0,0,4},
-        {5,0,0,0,0,0,4},
+        {5,0,12,0,0,0,4},
+        {5,0,12,0,0,0,4},
         {5,0,0,0,0,0,4},
         {5,1,1,8,1,1,4}
     };
 
     listaMapas[5].celdas = {
         {5,1,1,1,1,1,4},
-        {5,0,0,0,0,0,4},
-        {5,0,0,0,0,0,4},
+        {5,0,0,0,0,12,4},
+        {5,0,0,0,0,12,4},
         {5,0,0,0,0,0,4},
         {5,1,1,8,1,1,4}
     };
 
     listaMapas[6].celdas = {
         {5,1,1,1,1,1,4},
-        {5,0,0,0,0,0,4},
-        {5,0,0,0,0,0,4},
+        {5,12,0,16,0,0,4},
+        {5,12,0,0,0,0,4},
         {5,0,0,0,0,0,4},
         {5,1,1,8,1,1,4}
     };
@@ -866,6 +882,27 @@ void Capasjuego(){
         {-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1},
         {-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1}
     };
+    listaMapas[6].capa2 = {
+        {-1,-1,-1,23,-1,-1,-1},
+        {-1,17,-1,-1,-1,-1,-1},
+        {-1,18,-1,-1,-1,-1,-1},
+        {-1,-1,-1,-1,-1,-1,-1},
+        {-1,-1,-1,-1,-1,-1,-1}
+    };
+    listaMapas[5].capa2 = {
+        {-1,-1,-1,23,-1,-1,-1},
+        {-1,-1,-1,-1,-1,19,-1},
+        {-1,-1,-1,-1,-1,20,-1},
+        {-1,-1,-1,-1,-1,-1,-1},
+        {-1,-1,-1,-1,-1,-1,-1}
+    };
+    listaMapas[4].capa2 = {
+        {-1,-1,-1,23,-1,-1,-1},
+        {-1,-1,21,-1,-1,-1,-1},
+        {-1,-1,22,-1,-1,-1,-1},
+        {-1,-1,-1,-1,-1,-1,-1},
+        {-1,-1,-1,-1,-1,-1,-1}
+    };
 }
 
 void puerta(int origen, Pos celda, int destino, Pos llegada){
@@ -887,8 +924,8 @@ bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
 
     int valorCelda = mapa.celdas[posicion.y][posicion.x];
 
-    if (valorCelda == 1 || valorCelda == 3 ||
-        valorCelda == 4 || valorCelda == 5 || valorCelda == 12 || valorCelda == 16) {
+    if (valorCelda == 1  || valorCelda == 3  || valorCelda == 4  || valorCelda == 5  || 
+        valorCelda == 12 || valorCelda == 16) {
         return false;
     }
     if ((valorCelda == 2 || valorCelda == 8 ||
@@ -1245,18 +1282,32 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (
                 textura = D3;
             } else if (valorCelda == 10) {
                 textura = Col;
+            } else if (valorCelda == 11) { //Puerta der
+                textura = Pdr;
             } else if (valorCelda == 12) {
                 textura = texturaPiso;
             } else if (valorCelda == 13) { //Puerta iz
                 textura = Piz;
-            } else if (valorCelda == 11) { //Puerta der
-                textura = Pdr;
             } else if (valorCelda == 14) {
                 textura = trampaPinchos.GetTextura();   //Pinchos animados
             } else if (valorCelda == 15) {
                 textura = trampaAcido.GetTextura();
             } else if (valorCelda == 16) {
                 textura = trampaMimic.GetTextura();
+            } else if (valorCelda == 17) {
+                textura = CamaA;
+            } else if (valorCelda == 18) {
+                textura = CamaB;
+            } else if (valorCelda == 19) {
+                textura = CamaA_A;
+            } else if (valorCelda == 20) {
+                textura = CamaB_A;
+            } else if (valorCelda == 21) {
+                textura = CamaA_R;
+            } else if (valorCelda == 22) {
+                textura = CamaB_R;
+            } else if (valorCelda == 23) {
+                textura = V;
             }
 
             Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
