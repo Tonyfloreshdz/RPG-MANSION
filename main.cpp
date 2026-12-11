@@ -106,6 +106,17 @@ struct objetoMapa{
     bool recogido;
 };
 
+struct NPC{
+    string nombre;
+    Texture2D sprite;
+    Texture2D retrato;
+    int mapa;
+    Pos posicion;
+    vector<string> dialogos;
+};
+
+int npcActual=0;
+
 struct NotasTxt{
     string titulo;
     string texto;
@@ -247,6 +258,7 @@ float animCerrar = 0.0f;
 int paginaCodex = 0;
 int paginaNotas = 0;
 vector<objetoMapa> objetosMapa;
+vector<NPC> npcs;
 vector<CodexNotas> codex = {
     {"INTRODUCCIÓN", "assets/codex/prueba.txt", true},
     {"NOTA 1", "assets/codex/nota1.txt", true}
@@ -338,6 +350,10 @@ Sound sonidoPagina;
     //Jugador
 Texture2D texturaJugador1;
 Texture2D texturaJugador2;
+
+//NPC
+Texture2D NPCsprite;
+Texture2D texturaRetrato;
 
 Texture2D texturaPlay;
     //Mapa
@@ -539,6 +555,19 @@ Vector2 celdaAPixeles(Pos celda) {
     pixeles.x = (float)(celda.x * tamanoCelda);
     pixeles.y = (float)(celda.y * tamanoCelda);
     return pixeles;
+}
+
+void TexturasNPC(int npcActual){
+    if(npcActual == 0){ //Ferber;
+        NPCsprite = LoadTexture("assets/images/Game/npc/Ferber.png");
+        texturaRetrato = LoadTexture("assets/images/Game/npc/spriteFerber.npc");
+    }else if (npcActual == 1){ //Ávaron
+        NPCsprite = LoadTexture("assets/images/Game/npc/Avaron.png");
+        texturaRetrato = LoadTexture("assets/images/Game/npc/spriteAvaron.npc");
+    }else if(npcActual == 2){ //Soul
+        NPCsprite = LoadTexture("assets/images/Game/npc/Soul.png");
+        texturaRetrato = LoadTexture("assets/images/Game/npc/spriteSoul.npc");
+    }
 }
 
 void TexturasJugadores(int personajeSeleccionado){
@@ -1258,6 +1287,12 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (
                 textura = trampaAcido.GetTextura();
             } else if (valorCelda == 16) {
                 textura = trampaMimic.GetTextura();
+            } else if (valorCelda == 17) {
+                for(auto& npc : npcs){
+                    if(mapaActual != npc.mapa) continue;
+
+                    DrawTexture(npc.sprite, npc.posicion.x * tamanoCelda, npc.posicion.y * tamanoCelda, WHITE);
+                }
             }
 
             Rectangle origen = {0, 0, (float)textura.width, (float)textura.height};
@@ -1856,15 +1891,6 @@ void validarDiario(){
         Diario(animentrada);
     }
 }
-
-struct NPC{
-    string nombre;
-    Texture2D sprite;
-    Texture2D retrato;
-    Pos posicion;
-    int mapa;
-    vector<string> dialogos;
-};
 
 void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& texto){
     float cajaX = 20;
