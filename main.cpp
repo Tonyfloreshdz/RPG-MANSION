@@ -2085,19 +2085,61 @@ void validarDiario(){
     }
 }
 
+void iniciarConversacion(NPC& npc){
+    npcCercano = &npc;
+    conversacionActiva = true;
+    nodoActual = npc.raizDialogo;
+    opcionDialogo = 0;
+}
+
+void manejarArbolDialogos(){
+    if(!conversacionActiva || nodoActual == nullptr) return;
+    bool dialogoIz = nodoActual->izquierdo != nullptr;
+    bool dialogoDE = nodoActual->derech != nullptr;
+
+    if(dialogoIz && dialogoDE){
+        if(IsKeyPressed(KEY_KP_1)){
+            opcionDialogo = 0;
+        }
+        if(IsKeyPressed(KEY_KP_2)){
+            opcionDialogo = 1;
+        }
+        if(IsKeyPressed(KEY_ENTER)){
+            if(opcionDialogo == 0){
+                nodoActual = nodoActual->izquierdo;
+            }else{
+                nodoActual = nodoActual->derech;
+            }
+            opcionDialogo = 0;
+        }
+    }else if(dialogoIz || dialogoDE){
+        if(IsKeyPressed(KEY_SPACE)){
+            nodoActual = dialogoIz ? nodoActual->izquierdo : nodoActual->derech;
+        }
+    }else{
+        if(IsKeyPressed(KEY_SPACE)){
+            conversacionActiva = false;
+            nodoActual = nullptr;
+            npcCercano = nullptr;
+        }
+    }
+}
+
 void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& texto){
     
     string nombreMostrar = nombre;
     Texture2D retratoMostrar = texturaRetrato;
     string textoMostrar = texto;
     
-    if(texto.find("PROTA:") == 0){
+    if(texto.find("PROTA") == 0){
         nombreMostrar = prota;
         retratoMostrar = retratoProta;
-        textoMostrar = texto.substr(7);
-    }else{
+        textoMostrar = texto.substr(6);
+    }else if(texto.find("NPC") == 0){
+
         nombreMostrar = nombre;
         retratoMostrar = texturaRetrato;
+        textoMostrar = texto.substr(4);
     }
 
     float cajaX = 20;
@@ -2121,7 +2163,6 @@ void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& text
     DrawText(nombreMostrar.c_str(), nombreBox.x + 20, nombreBox.y +15, 30, RAYWHITE);
     DrawTextEx(fuenteDialogos, textoMostrar.c_str(),{cajaX + 30, cajaY + 40}, 35, 1, WHITE);
     DrawText(">", cajaX + cajaW - 50, cajaY + cajaH - 50, 40, RAYWHITE);
-
 
 }
 
@@ -2262,6 +2303,7 @@ void mapa() {
     actualizarNombreSala();
     dibujarEscena();
     detectarNPC();
+    iniciarConversacion(*npcCercano);
     recogerObjetos();
     dibujarUIEnigma();
     dibujarUIMimic();
