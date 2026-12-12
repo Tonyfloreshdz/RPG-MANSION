@@ -295,6 +295,12 @@ vector<NotasTxt> notas = {
     {"INTRODUCCIÓN", "assets/codex/preuba.txt", true}
 };
 
+NodoDialogos* nodoActual = nullptr;
+
+int opcionDialogo = 0;
+
+bool eligiendoRespuesta = false;
+
 //========= PROTOTIPOS ==========
     // Utilidades
 bool mismaPosicion(Pos a, Pos b);
@@ -1661,6 +1667,32 @@ void InicializarNPCs(int personajeSeleccionado){
     ferber.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
     ferber.posicion = {3,3};
     ferber.mapa = 1;
+    ferber.raizDialogo = crearNodo(
+        "NPC",
+        "Hola",
+        "Elige una opción",
+        "[1] [2]"
+    );
+    ferber.raizDialogo->izquierdo = crearNodo(
+        "PROTA",
+        "Eligo la 1"
+    );
+    ferber.raizDialogo->derech = crearNodo(
+        "PROTA",
+        "Eligo la 2"
+    );
+    ferber.raizDialogo->izquierdo->izquierdo = crearNodo(
+        "NPC",
+        "Felicidades. Ganaste un rotoplas :v",
+        "PROTA",
+        "7-7"
+    );
+    ferber.raizDialogo->derech->derech = crearNodo(
+        "NPC",
+        "No ganaste nada :v",
+        "PROTA",
+        "7-7"
+    );
     npcs.push_back(ferber);
 
     NPC avaron;
