@@ -1,3 +1,9 @@
 *.exe
 *.mp4
 *.txt
+
+juego
+*.AppImage
+appimagetool
+MansionEnigmas.AppDir/
+*.o
