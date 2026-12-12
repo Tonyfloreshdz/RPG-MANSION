@@ -1,5 +1,7 @@
 #!/bin/bash
 set -e
+cd "$(dirname "$0")/../.."   # ir a la raíz del proyecto
+
 APP=MansionEnigmas.AppDir
 rm -rf $APP
 mkdir -p $APP/usr/bin

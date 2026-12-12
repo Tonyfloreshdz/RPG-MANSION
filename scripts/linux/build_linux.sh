@@ -1,7 +1,8 @@
 #!/bin/bash
 set -e
+cd "$(dirname "$0")/../.."   # ir a la raíz del proyecto
 
-# 1. Actualizar iconos (solo si existe icono.png y ImageMagick)
+# 1. Actualizar iconos
 if command -v convert >/dev/null; then
     convert icono.png -define icon:auto-resize=256,128,64,48,32,16 icono.ico
 fi
@@ -12,6 +13,6 @@ g++ main.cpp -o juego -O2 -std=c++17 -I libs/raylib/src -L libs/raylib/src \
     -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 
 # 3. Armar el AppImage
-./crear_appimage.sh
+./scripts/linux/crear_appimage.sh
 
 echo "Listo: MansionDeLosEnigmas-x86_64.AppImage"

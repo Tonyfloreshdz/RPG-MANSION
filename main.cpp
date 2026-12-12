@@ -470,7 +470,7 @@ int main() {
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
-    Pantalla PantallaActual = ELEGIRPERSONAJE;
+    Pantalla PantallaActual = CARGA;
 
     MapasJuego();
     Capasjuego();
