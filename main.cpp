@@ -7,7 +7,6 @@
 #include <fstream>
 #include <sstream>
 #include <cstdio>
-#include <queue>
 #include <algorithm>
 
 #include <cstdlib>      //EJECUTABLE
@@ -35,7 +34,6 @@ enum Pantalla {
     ELEGIRPERSONAJE,
     JUEGO,
     SALIR,
-    PAUSA,
     GAMEOVER
 };
     // DIRECCIONES DE MOVIMIENTO
@@ -80,13 +78,14 @@ struct Enigma {
     string pregunta;
     string opciones[3];
     int respuestaCorrecta; // 0, 1 o 2
+    int salaPuerta = -1;   // sala de la puerta que abre
+    Pos puertaAbre = {-1, -1};   // celda de la puerta que abre
 };
     // Cada mapa controla su propia puerta, su enigma y su control de daño
 struct Mapa {
     string nombre;
     vector<vector<int>> celdas; // 0=libre, 1=pared, 2=puerta, 6=enigma, 14,15=trampa
     vector<vector<int>> capa2;
-    bool puertaAbierta = true;
     Enigma enigma;
     int danoEnSala = 0;      // veces que el jugador se lastimo en esta visita
     bool visitada = false;   // ya entro alguna vez a esta sala
@@ -121,17 +120,23 @@ struct NPC{
     Pos posicion;
     vector<string> dialogos;
 };
+//Estado de una puerta concreta (sala + celda)
+struct EstadoPuerta{
+    int sala;
+    Pos pos;
+    bool bloqueada;
+};
 
-int npcActual=0;
+struct TablaPuertas{
+    vector<EstadoPuerta> cubetas[10];
+};
 
 struct NotasTxt{
     string titulo;
     string texto;
     bool desbloqueado;
 };
-struct TablaHash {
-    vector<Puerta> cubetas[10];   // 10 cubetas, cada una guarda una lista de puertas
-};
+
 struct DatosGuardado {
     int version;
     float vida;
@@ -222,6 +227,8 @@ class Mimic : public Trampas{
         }
 };
 //========= VARIABLES GLOBALES ==========
+    //NPC
+int npcActual=0;
     // Camara
 Camera2D camara = { 0 };
     // Flujo e interfaz
@@ -246,10 +253,10 @@ int frameJugador = 0;
 float tiempoFrame = 0.0f;
     // Mundo
 vector<Mapa> listaMapas;
-vector<TablaHash> grafo;        // antes: vector<vector<Puerta>>
-vector<int> historialSalas;
+vector<vector<Puerta>> grafo;        // antes: vector<vector<Puerta>>
 int mapaActual = 0;
 int salaAnterior = -1;
+TablaPuertas tablaPuertas;
     // Trampas (se inicializan con sus texturas en main)
 Pinchos trampaPinchos(vector<Texture2D>{});
 Acido trampaAcido(vector<Texture2D>{});
@@ -286,7 +293,6 @@ vector<NotasTxt> notas = {
 bool mismaPosicion(Pos a, Pos b);
 Tamano obtenerTamano(const Mapa& mapa);
 Vector2 celdaAPixeles(Pos celda);
-int claveCelda(int sala, Pos p);
     // Recursos
 void CargarTexturas();
 void CargarSonidos();
@@ -295,13 +301,15 @@ void LiberarSonidos();
 void MapasJuego();
 void Capasjuego();
 void puerta(int origen, Pos celda, int destino, Pos llegada);
-bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta);
+bool esTransitable(const Mapa& mapa, Pos posicion);
 void revisarPuerta();
-    // Mapas y grafo
-int funcionHash(Pos p);
-void hashInsertar(TablaHash& tabla, Puerta p);
-bool hashBuscar(TablaHash& tabla, Pos pos, Puerta& resultado);
+int buscarPuerta(int sala, Pos pos);
 void revisarTrampas();
+                    //hash
+int hashPuerta(int sala, Pos p);
+void bloquearPuerta(int sala, Pos pos);
+void desbloquearPuerta(int sala, Pos pos);
+bool puertaBloqueada(int sala, Pos pos);
     // Jugador
 bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocidad);
 void moverJugador();
@@ -431,6 +439,8 @@ items llaveD;
 items llaveT;
 items llaveP;
 
+
+
 int main() {
 
     int ancho = GetMonitorWidth(0);
@@ -456,14 +466,6 @@ int main() {
     InitAudioDevice();
     CargarSonidos();
     CargarTexturas();
-    const char* rutaCarga[6] = {
-        "assets/images/Game/Jugador/Run13.png",
-        "assets/images/Game/Jugador/Run14.png",
-        "assets/images/Game/Jugador/Run15.png",
-        "assets/images/Game/Jugador/Run16.png",
-        "assets/images/Game/Jugador/Run17.png",
-        "assets/images/Game/Jugador/Run18.png"
-    };
     for (int i = 0; i < 6; i++) {
         framesCarga[i] = LoadTexture(TextFormat("assets/images/Game/Jugador/Run%d.png", 13 + i));
     }
@@ -579,6 +581,8 @@ int main() {
     CloseWindow();
     return 0;
 }
+
+
 
     //UTILIDAD
 bool mismaPosicion(Pos a, Pos b) {
@@ -751,9 +755,11 @@ void LiberarSonidos() {
 void MapasJuego() {
     listaMapas.clear();   // reinicia para el game over
     grafo.clear();        // reinicia las puertas para el game over
+    for (int i = 0; i < 10; i++) tablaPuertas.cubetas[i].clear();
     listaMapas.resize(8);
     grafo.resize(8);      // nodo por sala
 
+    // ======== NOMBRES MAPAS ==========
     listaMapas[0].nombre = "Entrada Principal";
     listaMapas[1].nombre = "Pasillo Largo";
     listaMapas[2].nombre = "Biblioteca";
@@ -763,29 +769,24 @@ void MapasJuego() {
     listaMapas[6].nombre = "Habitacion de";
     listaMapas[7].nombre = "El Laberinto";
 
-    // MAPA 0
+    // ====== NUMERO TRAMPA ===========
+        //16 MIMIC
+        //15 ACIDO
+        //14 PINCHOS
+
+    // ========= MAPAS =========
     listaMapas[0].celdas = {
         { 5, 1, 1, 3, 1, 3, 1, 1, 4},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
-        { 5, 0, 0, 6, 0, 0, 15, 0, 4}, // <-- El '6' en (3, 3) es el pedestal del enigma
+        { 5, 0, 0, 6, 0, 0, 0, 0, 4}, // <-- El '6' en (3, 3) es el pedestal del enigma
         {11, 0, 0, 0, 0, 0, 0, 0,13},
-        { 5, 0, 0, 0, 0, 0, 16, 0, 4},
+        { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
-        { 5, 0, 0, 0,14, 0, 0, 0, 4}, // <-- El '14' en (4, 7) es la trampa de pinchos
+        { 5, 0, 0, 0, 0, 0, 0, 0, 4}, // <-- El '14' en (4, 7) es la trampa de pinchos
         { 5, 1, 1, 1, 1, 1, 1, 1, 4},
     };
 
-    // CONEXION ENIGMA MAPA 0: Bloqueamos la puerta hasta resolverlo
-    listaMapas[0].puertaAbierta = false;
-    listaMapas[0].enigma = {
-        true, false, {4, 3},
-        "Tengo agujas pero no coso, tengo numeros pero no cuento. ¿Que soy?",
-        {"1) Un reloj", "2) Un cactus", "3) Una brujula"},
-        0 // Respuesta correcta: 0 ("1) Un reloj")
-    };
-
-    // MAPA 1
     listaMapas[1].celdas = {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
         {5,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,0,12,4},
@@ -795,22 +796,12 @@ void MapasJuego() {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
 
-    // CONEXION ENIGMA MAPA 1: Bloqueamos sus puertas hasta resolverlo
-    listaMapas[1].puertaAbierta = false;
-    listaMapas[1].enigma = {
-        true, false, {9, 2},
-        "Cuanto mas quitas, mas grande me vuelvo. ¿Que soy?",
-        {"1) Una deuda", "2) Un agujero", "3) El silencio"},
-        1 // Respuesta correcta: 1 ("2) Un agujero")
-    };
-
-    // MAPA 2
     listaMapas[2].celdas = {
         {5,1,1,1,1,1,1,1,1,1,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
-        {11,0,0,0,0,0,0,0,0,0,13},
+        {11,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
@@ -896,14 +887,35 @@ void MapasJuego() {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
 
-    // Conexiones de puertas entre mapas (GRAFO)
-    //der
+
+    // ========= ENIGMAS ==========
+    //Mapa 0 - Enigma
+    //listaMapas[0].puertaAbierta = false;
+    listaMapas[0].enigma = {
+        true, false, {4, 3},
+        "Tengo agujas pero no coso, tengo numeros pero no cuento. ¿Que soy?",
+        {"1) Un reloj", "2) Un cactus", "3) Una brujula"},
+        0, // Respuesta correcta: 0 ("1) Un reloj")
+        0, {0,4}
+    };
+    //Mapa 1 - Enigma
+    listaMapas[1].enigma = {
+        true, false, {9, 2},
+        "Cuanto mas quitas, mas grande me vuelvo. ¿Que soy?",
+        {"1) Una deuda", "2) Un agujero", "3) El silencio"},
+        1, // Respuesta correcta: 1 ("2) Un agujero")
+        1, {19,2}
+    };
+
+
+    
+
+    // ========= PUERTAS ============
     puerta(0, {8, 4},  1, {1, 2});    // sala 0 -> sala 1
     puerta(1, {0, 2},  0, {7, 4});    // sala 1 -> sala 0
 
     puerta(1, {19, 2}, 2, {1, 4});    // sala 1 -> sala 2
     puerta(2, {0, 4},  1, {18, 2});   // sala 2 -> sala 1
-
     //izq
     puerta(0, {0, 4},  3, {15, 3});
     puerta(3, {16, 3},  0, {1, 4});
@@ -919,6 +931,11 @@ void MapasJuego() {
     //laberinto
     puerta(3, {0, 3},   7, {38, 19});   // sala 3 (puerta izquierda) -> entras al laberinto
     puerta(7, {39, 19}, 3, {1, 3});     // laberinto -> vuelves a la sala 3, junto a su puerta izquierda
+
+
+
+    // ========= PUERTAS BLOQUEADAS ==============
+    bloquearPuerta(0, {0,4});
 }
 
 void Capasjuego(){
@@ -969,29 +986,24 @@ void puerta(int origen, Pos celda, int destino, Pos llegada){
     p.pos = celda;
     p.mapaDestino = destino;
     p.llegada = llegada;
-    hashInsertar(grafo[origen], p);
+    grafo[origen].push_back(p);   // agrega la arista al nodo origen
 }
-
 // Dice si se puede pisar una celda
-bool esTransitable(const Mapa& mapa, Pos posicion, bool puertaAbierta) {
+bool esTransitable(const Mapa& mapa, Pos posicion) {
     Tamano tamano = obtenerTamano(mapa);
-
     if (posicion.x < 0 || posicion.y < 0 ||
         posicion.x >= tamano.columnas || posicion.y >= tamano.filas) {
         return false;
     }
-
     int valorCelda = mapa.celdas[posicion.y][posicion.x];
-
     if (valorCelda == 1  || valorCelda == 3  || valorCelda == 4  || valorCelda == 5  || 
         valorCelda == 12 || valorCelda == 16) {
         return false;
     }
     if ((valorCelda == 2 || valorCelda == 8 ||
-        valorCelda == 13 || valorCelda == 11) && puertaAbierta == false) { // 2 = puerta cerrada
+        valorCelda == 13 || valorCelda == 11) && puertaBloqueada(mapaActual,posicion)) { // 2 = puerta cerrada
         return false;
     }
-
     for(auto& npc : npcs){
         if(npc.mapa != mapaActual)
             continue;
@@ -1018,11 +1030,12 @@ void Curar(float cantidad){
     jugador.vida += cantidad;
     if(jugador.vida > jugador.vidaMax) jugador.vida = jugador.vidaMax;
 }
-
 // Si el jugador esta sobre una puerta, cambia de mapa
 void revisarPuerta() {
-    Puerta p;
-    if(!hashBuscar(grafo[mapaActual], jugadorPos, p)) return;
+    int num = buscarPuerta(mapaActual, jugadorPos);
+    if (num == -1) return;
+    Puerta p = grafo[mapaActual][num];
+
     // Curacion: sales sin dano y la sala a la que vas es nueva
     Mapa& salaQueDejo = listaMapas[mapaActual];
     Mapa& salaDestino = listaMapas[p.mapaDestino];
@@ -1030,7 +1043,7 @@ void revisarPuerta() {
         Curar(1);
     }
     salaDestino.visitada = true;
-    salaDestino.danoEnSala = 0; // cada visita empieza en dano 0
+    salaDestino.danoEnSala = 0;
 
     PlaySound(sonidoPuerta);
     mapaActual = p.mapaDestino;
@@ -1039,25 +1052,46 @@ void revisarPuerta() {
     jugadorMoviendose = false;
     return;
 }
-// Convierte la posicion en un numero de cubeta (0 a 9)
-int funcionHash(Pos p) {
-    return (p.x + p.y) % 10;
-}
-// Guarda la puerta en su cubeta
-void hashInsertar(TablaHash& tabla, Puerta p) {
-    int cubeta = funcionHash(p.pos);
-    tabla.cubetas[cubeta].push_back(p);
-}
-// Busca una puerta en esa posicion. Devuelve true si la encontro
-bool hashBuscar(TablaHash& tabla, Pos pos, Puerta& resultado) {
-    int cubeta = funcionHash(pos);
-    for (int i = 0; i < (int)tabla.cubetas[cubeta].size(); i++) {
-        if (mismaPosicion(tabla.cubetas[cubeta][i].pos, pos)) {
-            resultado = tabla.cubetas[cubeta][i];
-            return true;
+// Recorre las aristas de la sala y busca la que sale de esa celda
+int buscarPuerta(int sala, Pos pos) {
+    for (int i = 0; i < (int)grafo[sala].size(); i++) {
+        if (mismaPosicion(grafo[sala][i].pos, pos)) {
+            return i;
         }
     }
-    return false;
+    return -1;
+}
+
+
+// Numero de cubeta (0 a 9)
+int hashPuerta(int sala, Pos p) {
+    return (sala + p.x + p.y) % 10; //formula
+}
+
+void bloquearPuerta(int sala, Pos pos) {
+    EstadoPuerta e = {sala, pos, true};
+    tablaPuertas.cubetas[hashPuerta(sala, pos)].push_back(e);
+}
+
+void desbloquearPuerta(int sala, Pos pos) {
+    int c = hashPuerta(sala, pos);
+    for (int i = 0; i < (int)tablaPuertas.cubetas[c].size(); i++) {
+        EstadoPuerta& e = tablaPuertas.cubetas[c][i];
+        if (e.sala == sala && mismaPosicion(e.pos, pos)) {
+            e.bloqueada = false;
+        }
+    }
+}
+
+bool puertaBloqueada(int sala, Pos pos) {
+    int c = hashPuerta(sala, pos);
+    for (int i = 0; i < (int)tablaPuertas.cubetas[c].size(); i++) {
+        EstadoPuerta& e = tablaPuertas.cubetas[c][i];
+        if (e.sala == sala && mismaPosicion(e.pos, pos)) {
+            return e.bloqueada;
+        }
+    }
+    return false;   // si no esta en la tabla, esta abierta
 }
 
 
@@ -1170,7 +1204,7 @@ void moverJugador() {
             MovAnimacion = true;
         }
         if(MovAnimacion == true){
-            if (esTransitable(mapaDondeEstoy, posicionNueva, mapaDondeEstoy.puertaAbierta)) {
+            if (esTransitable(mapaDondeEstoy, posicionNueva)) {
                 jugadorPos = posicionNueva;
                 jugadorMoviendose = true;
             }
@@ -1274,7 +1308,7 @@ void manejarEnigma() {
         if (eleccion != -1) {
             if (eleccion == e.respuestaCorrecta) {
                 e.resuelto = true;
-                listaMapas[mapaActual].puertaAbierta = true; // ¡Abre la puerta!
+                desbloquearPuerta(e.salaPuerta, e.puertaAbre);
                 mostrandoEnigma = false;
                 mensajeFeedback = "¡Enigma resuelto! La puerta se ha abierto.";
                 tiempoFeedback = 3.0f;
@@ -1388,7 +1422,8 @@ void dibujarMapa(const vector<vector<int>>& matriz) {      // recibe la matriz (
 
             // Si la puerta esta cerrada, la tintamos ligeramente de rojo para que se note bloqueada
             Color tinte = WHITE;
-            if (valorCelda == 2 && !mapaDondeEstoy.puertaAbierta) {
+            if ((valorCelda == 2 || valorCelda == 8 || valorCelda == 11 || valorCelda == 13)
+                && puertaBloqueada(mapaActual, {columna, fila})) {
                 tinte = RED;
             }
 
@@ -2332,7 +2367,8 @@ bool cargarPartida() {
     for (int i = 0; i < numSalas && i < (int)listaMapas.size(); i++) {
         if (d.enigmaResuelto[i] == 1) {
             listaMapas[i].enigma.resuelto = true;
-            listaMapas[i].puertaAbierta = true;
+            Enigma& en = listaMapas[i].enigma;
+            desbloquearPuerta(en.salaPuerta, en.puertaAbre);
         }
         listaMapas[i].visitada = (d.visitada[i] == 1);
     }
