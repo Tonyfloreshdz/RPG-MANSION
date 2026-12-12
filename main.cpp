@@ -149,8 +149,6 @@ NodoDialogos* crearNodo(string hablante, string texto, string OpcionIZ = "", str
     return nuevo;
 }
 
-int npcActual=0;
-
 struct TablaPuertas{
     vector<EstadoPuerta> cubetas[10];
 };
@@ -2251,6 +2249,9 @@ void conversacion(){
     if(!conversacionActiva || npcCercano == nullptr)return;
     if(nodoActual != nullptr){
         string textoMostrar = nodoActual->texto;
+        if(nodoActual->hablante == "PROTA" || nodoActual->hablante == "PROTA: "){
+            textoMostrar = "PROTA: " + textoMostrar;
+        }
         Dialogos(npcCercano->retrato, npcCercano->nombre, textoMostrar);
     }else if(!npcCercano->dialogos.empty()){
         if(lineaDialogo>=0 && lineaDialogo < (int)npcCercano->dialogos.size()){
