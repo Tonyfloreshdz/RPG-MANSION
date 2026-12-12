@@ -106,6 +106,15 @@ struct objetoMapa{
     bool recogido;
 };
 
+struct NodoDialogos{
+    string hablante;
+    string texto;
+    string OpcionIZ;
+    string OpcionDE;
+    NodoDialogos* izquierdo;
+    NodoDialogos* derech;
+};
+
 struct NPC{
     int id;
     string nombre;
@@ -117,15 +126,6 @@ struct NPC{
     NodoDialogos* raizDialogo = nullptr;
 };
 
-struct NodoDialogos{
-    string hablante;
-    string texto;
-    string OpcionIZ;
-    string OpcionDE;
-    NodoDialogos* izquierdo;
-    NodoDialogos* derech;
-};
-
 NodoDialogos* crearNodo(string hablante, string texto, string OpcionIZ = "", string OpcionDE = ""){
     NodoDialogos* nuevo = new NodoDialogos;
     nuevo->hablante = hablante;
@@ -134,6 +134,8 @@ NodoDialogos* crearNodo(string hablante, string texto, string OpcionIZ = "", str
     nuevo->OpcionDE = OpcionDE;
     nuevo->izquierdo = nullptr;
     nuevo->derech = nullptr;
+
+    return nuevo;
 }
 
 int npcActual=0;
@@ -352,6 +354,11 @@ Rectangle DistDiario(float& animentrada, float& fo);
 void animacionDiario(Texture2D texturaDiario, float& animentrada);
 void Diario(float& animentrada);
 void validarDiario();
+void iniciarConversacion(NPC& npc);
+void manejarArbolDialogos();
+void Opciones();
+void liberarArbol(NodoDialogos* nodo);
+void dibujarArbolDialogos();
     // Pantallas y flujo
 void pantallaCarga(int progreso);
 Pantalla pantallaMenu();
@@ -479,7 +486,6 @@ int main() {
     MapasJuego();
     Capasjuego();
     InicializarObjetos();
-    InicializarNPCs(personajeSeleccionado);
 
     listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
@@ -574,7 +580,15 @@ int main() {
 
         EndDrawing();
     }
+
     guardarPartida();
+
+    for(auto& npc : npcs){
+        liberarArbol(npc.raizDialogo);
+        UnloadTexture(npc.sprite);
+        UnloadTexture(npc.retrato);
+    }
+    npcs.clear();
     LiberarSonidos();
     UnloadTexture(texturaPlay);
     UnloadMusicStream(musicaFondo);
@@ -1523,6 +1537,8 @@ void dibujarNPCs(){
 }
 
 void detectarNPC(){
+    if(conversacionActiva)return;
+    
     npcCercano = nullptr;
 
     for(auto& npc : npcs){
@@ -1539,8 +1555,7 @@ void detectarNPC(){
     if(npcCercano != nullptr && !conversacionActiva){
         DrawText("Hablar [Q]", GetScreenWidth()/2 - 70, GetScreenHeight() - 100, 25, RED);
         if(IsKeyPressed(KEY_Q)){
-            conversacionActiva = true;
-            lineaDialogo = 0;
+            iniciarConversacion(*npcCercano);
         }
     }
 
@@ -2086,6 +2101,8 @@ void validarDiario(){
 }
 
 void iniciarConversacion(NPC& npc){
+    if(npc.raizDialogo == nullptr) return;
+
     npcCercano = &npc;
     conversacionActiva = true;
     nodoActual = npc.raizDialogo;
@@ -2098,23 +2115,18 @@ void manejarArbolDialogos(){
     bool dialogoDE = nodoActual->derech != nullptr;
 
     if(dialogoIz && dialogoDE){
-        if(IsKeyPressed(KEY_KP_1)){
-            opcionDialogo = 0;
+        if(IsKeyPressed(KEY_KP_1) || IsKeyPressed(KEY_ONE)){
+            nodoActual = nodoActual->izquierdo;
+        }else if(IsKeyPressed(KEY_KP_2) || IsKeyPressed(KEY_TWO)){
+            nodoActual = nodoActual->derech;
         }
-        if(IsKeyPressed(KEY_KP_2)){
-            opcionDialogo = 1;
-        }
-        if(IsKeyPressed(KEY_ENTER)){
-            if(opcionDialogo == 0){
+    }else if(dialogoIz || dialogoDE){
+        if(IsKeyPressed(KEY_SPACE)){
+            if(dialogoIz){
                 nodoActual = nodoActual->izquierdo;
             }else{
                 nodoActual = nodoActual->derech;
             }
-            opcionDialogo = 0;
-        }
-    }else if(dialogoIz || dialogoDE){
-        if(IsKeyPressed(KEY_SPACE)){
-            nodoActual = dialogoIz ? nodoActual->izquierdo : nodoActual->derech;
         }
     }else{
         if(IsKeyPressed(KEY_SPACE)){
@@ -2123,6 +2135,30 @@ void manejarArbolDialogos(){
             npcCercano = nullptr;
         }
     }
+}
+
+void Opciones(){
+    if(!conversacionActiva || nodoActual == nullptr) return;
+    if(nodoActual->izquierdo == nullptr || nodoActual->derech == nullptr) return;
+    string textoMostrar = nodoActual->texto;
+    float x = 70.0f;
+    float y = GetScreenHeight() - 140.0f;
+    Color opcionTint;
+    if(personajeSeleccionado == 1){
+        opcionTint = opcionDialogo ? Color{80, 80,80,255} : RAYWHITE;
+    }else if (personajeSeleccionado == 2){
+        opcionTint = opcionDialogo ? Color{80, 80,80,255} : RAYWHITE;
+    }
+
+    DrawTextEx(fuenteDialogos, nodoActual->OpcionIZ.c_str(),{x,y}, 28, 1, opcionTint);
+    DrawTextEx(fuenteDialogos, nodoActual->OpcionDE.c_str(), {x,y+45}, 28, 1, opcionTint);
+}
+
+void liberarArbol(NodoDialogos* nodo){
+    if(nodo == nullptr) return;
+    liberarArbol(nodo->izquierdo);
+    liberarArbol(nodo->derech);
+    delete nodo;
 }
 
 void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& texto){
@@ -2164,6 +2200,7 @@ void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& text
     DrawTextEx(fuenteDialogos, textoMostrar.c_str(),{cajaX + 30, cajaY + 40}, 35, 1, WHITE);
     DrawText(">", cajaX + cajaW - 50, cajaY + cajaH - 50, 40, RAYWHITE);
 
+    Opciones();
 }
 
     //PANTALLA
@@ -2303,19 +2340,19 @@ void mapa() {
     actualizarNombreSala();
     dibujarEscena();
     detectarNPC();
-    iniciarConversacion(*npcCercano);
-    recogerObjetos();
+    if(conversacionActiva){
+        manejarArbolDialogos();
+    }
+    if(!conversacionActiva){
+        recogerObjetos();
+        revisarTrampas();
+        validarDiario();
+    }
     dibujarUIEnigma();
     dibujarUIMimic();
     dibujarOscuridad();
     Vida();         
     dibujarNombreSala();
-    revisarTrampas();
-    validarDiario();
-
-    if(conversacionActiva && npcCercano != nullptr){
-        Dialogos(npcCercano->retrato, npcCercano->nombre, npcCercano->dialogos[lineaDialogo]);
-    }
 }
 
 void GameOver(){
