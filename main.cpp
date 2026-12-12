@@ -359,7 +359,8 @@ void manejarArbolDialogos();
 void Opciones();
 void liberarArbol(NodoDialogos* nodo);
 void manejarArbolDialogos();
-void actualizarDialogo();
+void actualizarDialogos();
+void conversacion();
     // Pantallas y flujo
 void pantallaCarga(int progreso);
 Pantalla pantallaMenu();
@@ -1668,6 +1669,18 @@ void Personajes(Rectangle dstDiario){
 }
 
 void InicializarNPCs(int personajeSeleccionado){
+
+    for(auto& npc : npcs){
+        liberarArbol(npc.raizDialogo);
+        if(IsTextureValid(npc.sprite))UnloadTexture(npc.sprite);
+        if(IsTextureValid(npc.retrato))UnloadTexture(npc.retrato);
+    }
+
+    npcs.clear();
+    npcCercano = nullptr;
+    nodoActual = nullptr;
+    conversacionActiva = false;
+    
     NPC ferber;
     ferber.nombre = "Ferber";
     ferber.sprite = LoadTexture("assets/images/Game/npc/Ferber.png");
@@ -1677,29 +1690,28 @@ void InicializarNPCs(int personajeSeleccionado){
     ferber.raizDialogo = crearNodo(
         "NPC",
         "Hola",
-        "Elige una opción",
         "[1]",
         "[2]"
     );
     ferber.raizDialogo->izquierdo = crearNodo(
-        "PROTA",
+        "PROTA: ",
         "Eligo la 1"
     );
     ferber.raizDialogo->derech = crearNodo(
-        "PROTA",
+        "PROTA: ",
         "Eligo la 2"
     );
     ferber.raizDialogo->izquierdo->izquierdo = crearNodo(
         "NPC",
-        "Felicidades. Ganaste un rotoplas :v",
-        "PROTA",
-        "7-7"
+        "Felicidades. Ganaste un rotoplas :v"
+    );
+    ferber.raizDialogo->izquierdo->izquierdo->izquierdo = crearNodo(
+        "PROTA: ",
+        "Gracias..."
     );
     ferber.raizDialogo->derech->derech = crearNodo(
         "NPC",
-        "No ganaste nada :v",
-        "PROTA",
-        "7-7"
+        "No ganaste nada :v"
     );
     npcs.push_back(ferber);
 
@@ -2357,7 +2369,6 @@ void mapa() {
         manejarEnigma();
         manejarMimic();
     }
-
     actualizarNombreSala();
     dibujarEscena();
     detectarNPC();
@@ -2367,13 +2378,15 @@ void mapa() {
     if(!conversacionActiva){
         recogerObjetos();
         revisarTrampas();
-        validarDiario();
     }
     dibujarUIEnigma();
     dibujarUIMimic();
     dibujarOscuridad();
     Vida();         
     dibujarNombreSala();
+    if(!conversacionActiva){
+        validarDiario();
+    }
     conversacion();
 }
 
