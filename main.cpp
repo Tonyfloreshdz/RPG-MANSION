@@ -114,7 +114,27 @@ struct NPC{
     int mapa;
     Pos posicion;
     vector<string> dialogos;
+    NodoDialogos* raizDialogo = nullptr;
 };
+
+struct NodoDialogos{
+    string hablante;
+    string texto;
+    string OpcionIZ;
+    string OpcionDE;
+    NodoDialogos* izquierdo;
+    NodoDialogos* derech;
+};
+
+NodoDialogos* crearNodo(string hablante, string texto, string OpcionIZ = "", string OpcionDE = ""){
+    NodoDialogos* nuevo = new NodoDialogos;
+    nuevo->hablante = hablante;
+    nuevo-> texto = texto;
+    nuevo->OpcionIZ = OpcionIZ;
+    nuevo->OpcionDE = OpcionDE;
+    nuevo->izquierdo = nullptr;
+    nuevo->derech = nullptr;
+}
 
 int npcActual=0;
 
@@ -1641,10 +1661,6 @@ void InicializarNPCs(int personajeSeleccionado){
     ferber.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
     ferber.posicion = {3,3};
     ferber.mapa = 1;
-    ferber.dialogos = {
-        ":v",
-        "PROTA: mmhuevo"
-    };
     npcs.push_back(ferber);
 
     NPC avaron;
