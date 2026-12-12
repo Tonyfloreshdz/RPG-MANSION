@@ -3,13 +3,13 @@
 #include <raylib.h>
 #include <vector>
 #include <string>
-#include <cmath>
-#include <fstream>
-#include <sstream>
-#include <cstdio>
+#include <cmath>        //Diario Animacion
+#include <fstream>      //Guardado.txt
+#include <sstream>      //Diario Leer Notas
+#include <cstdio>       //Remover Archivo Guardado.txt
 #include <algorithm>
 
-#include <cstdlib>      //EJECUTABLE
+#include <cstdlib>      //EJECUTABLE AppImage
 #ifdef __linux__        
 #include <sys/stat.h>
 #endif                  //FIN EJECUTABLE
