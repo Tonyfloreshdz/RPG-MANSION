@@ -18,7 +18,7 @@ const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
 const string archivoGuardado = "guardado.txt";
 const int numSalas = 8;
-const int versionGuardado = 1;
+const int versionGuardado = 2;
 
 
 //========= ENUMS ==========
@@ -30,7 +30,9 @@ enum Pantalla {
     JUEGO,
     SALIR,
     PAUSA,
-    GAMEOVER
+    GAMEOVER,
+    NEWGAME,
+    CONTINUE
 };
     // DIRECCIONES DE MOVIMIENTO
 enum Direccion {
@@ -122,6 +124,7 @@ struct DatosGuardado {
     int direccion;
     int enigmaResuelto[numSalas];
     int visitada[numSalas];
+    int personaje; 
 };
 
 //========= CLASES ==========
@@ -141,7 +144,7 @@ class Trampas{
     public:
         Trampas(Pos, float, int, float, float, vector<Texture2D>);
         virtual ~Trampas() {};
-        void ActualizarAnimacion();
+        virtual void ActualizarAnimacion();
         virtual bool Activado() const;
         float Getdano() const { return dano_T; }
         Texture2D GetTextura() const { return frames_T[frameactual_T]; }
@@ -181,7 +184,6 @@ class Mimic : public Trampas{
 
         void Despertar_m(){ despierto_m = true; }
         bool Despierto_m() const { return despierto_m; }
-
         void Reiniciar_m(){
             despierto_m = false;
             frameactual_T = 0;
@@ -189,7 +191,7 @@ class Mimic : public Trampas{
         }
 
         // Avanza frame a frame solo si ya lo despertaron, y se queda en el ultimo
-        void ActualizarMimic_m(){
+        void Actualizaranimacion(){
             if(!despierto_m || frames_T.empty()) return;
             tiempoframe_T += GetFrameTime();
             if(tiempoframe_T >= duracionframe_T && frameactual_T < (int)frames_T.size() - 1){
@@ -231,10 +233,11 @@ vector<TablaHash> grafo;        // antes: vector<vector<Puerta>>
 vector<int> historialSalas;
 int mapaActual = 0;
 int salaAnterior = -1;
-    // Trampas (se inicializan con sus texturas en main)
+    // Trampas
 Pinchos trampaPinchos(vector<Texture2D>{});
 Acido trampaAcido(vector<Texture2D>{});
 Mimic trampaMimic(vector<Texture2D>{});
+vector<Trampas*> trampas = { &trampaPinchos, &trampaAcido, &trampaMimic };
     // Enigmas
 bool mostrandoEnigma = false;
 string mensajeFeedback = "";
@@ -253,6 +256,13 @@ vector<CodexNotas> codex = {
 vector<NotasTxt> notas = {
     {"INTRODUCCIÓN", "assets/codex/preuba.txt", true}
 };
+vector<Texture2D> FondosMenu {};
+float opacidadFondo = 0.0f;
+bool cambiandoFondo = false;
+bool oscureciendoFondo = true;
+int fondoMenuActual = 0;
+float tiempoFondoMenu = 0.0f;
+const float duracionFondoMenu = 3.0f;
 
 //========= PROTOTIPOS ==========
     // Utilidades
@@ -381,6 +391,10 @@ Texture2D mimic1;
 Texture2D mimic2;
 Texture2D mimic3;
 
+Texture2D menu_Tx;;
+Texture2D menu_Ty;
+Texture2D menu_Tz;
+
 items llaveC;
 items llaveD;
 items llaveT;
@@ -391,7 +405,7 @@ int main() {
     int ancho = GetMonitorWidth(0);
     int alto = GetMonitorHeight(0);
 
-    InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
+    InitWindow(ancho, alto, "ENIGMAS MANOR");
     InitAudioDevice();
     CargarSonidos();
     CargarTexturas();
@@ -409,7 +423,7 @@ int main() {
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
-    Pantalla PantallaActual = ELEGIRPERSONAJE;
+    Pantalla PantallaActual = MENU;
 
     MapasJuego();
     Capasjuego();
@@ -417,12 +431,10 @@ int main() {
 
     listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
-    cargarPartida();
 
     camara.zoom = 1.0f;
     camara.rotation = 0.0f;
 
-    //Trampas (despues de CargarTexturas)
     trampaPinchos = Pinchos(vector<Texture2D>{spikes_0, spikes_1, spikes_2, spikes_3});
     trampaPinchos.SetSonido(sonidoSpikes);
     trampaAcido = Acido(vector<Texture2D>{acid1, acid2, acid3, acid4});
@@ -446,6 +458,7 @@ int main() {
         if (IsKeyPressed(KEY_F4)) {
             CloseWindow();
         }
+        if (PantallaActual == SALIR) break;
         BeginDrawing();
         switch (PantallaActual) {
             case CARGA:
@@ -460,10 +473,12 @@ int main() {
 
             case MENU:
                 PantallaActual = pantallaMenu();
+                DrawTexture(texturaCursor, (int)mouse.x, (int)mouse.y, WHITE);
                 break;
 
             case ELEGIRPERSONAJE:
                 PantallaActual = SeleccionPersonaje();
+                DrawTexture(texturaCursor, (int)mouse.x, (int)mouse.y, WHITE);
                 break;
 
             case JUEGO:
@@ -508,6 +523,7 @@ int main() {
     guardarPartida();
     LiberarSonidos();
     UnloadTexture(texturaPlay);
+    for (Texture2D& t : FondosMenu) UnloadTexture(t);
     UnloadMusicStream(musicaFondo);
     for (int i = 0; i < 6; i++) UnloadTexture(framesCarga[i]);
     CloseAudioDevice();
@@ -627,11 +643,15 @@ void CargarTexturas() {
     mimic1 = LoadTexture("assets/images/Game/mimic1.png");
     mimic2 = LoadTexture("assets/images/Game/mimic2.png");
     mimic3 = LoadTexture("assets/images/Game/mimic3.png");
+
     llaveC = {"Llave corazón", "Una llave en forma de corazón", LoadTexture("assets/images/Game/llave1.png"), 100};
     llaveD = {"Llave diamante", "Una llave en forma de diamante", LoadTexture("assets/images/Game/llave2.png"), 100};
     llaveT = {"llave trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 100};
     llaveP = {"llave pico", "Una llave en forma de pico", LoadTexture("assets/images/Game/llave4.png"), 100};
 
+    FondosMenu.push_back(LoadTexture("assets/images/Game/menu_Ty.png"));
+    FondosMenu.push_back(LoadTexture("assets/images/Game/menu_Tz.png"));
+    FondosMenu.push_back(LoadTexture("assets/images/Game/menu_Tx.png"));
 }
 
 void CargarSonidos() {
@@ -991,7 +1011,7 @@ void revisarTrampas(){
     && trampaAcido.Activado()){
         QuitarVida(trampaAcido.Getdano());
     }
-    trampaMimic.ActualizarMimic_m();
+    trampaMimic.ActualizarAnimacion();
     if(trampaMimic.Activado() && jugadorCercaDeMimic_m()){
         invulnerable = 0.0f;   // para que el golpe no se bloquee
         QuitarVida(trampaMimic.Getdano());
@@ -1940,32 +1960,98 @@ Pantalla SeleccionPersonaje(){
 
     return ELEGIRPERSONAJE;
 }
+bool BotonMenu(Rectangle r, const char* texto) {
+    bool hover = CheckCollisionPointRec(GetMousePosition(), r);
+
+    // Fondo oscuro redondeado + borde blanco
+    DrawRectangleRounded(r, 0.5f, 12, Fade(BLACK, hover ? 0.80f : 0.55f));
+    DrawRectangleRoundedLinesEx(r, 0.5f, 12, hover ? 4.0f : 2.5f, hover ? WHITE : LIGHTGRAY);
+
+    // Texto centrado
+    int tam = 30;
+    int tx = (int)(r.x + (r.width - MeasureText(texto, tam)) / 2);
+    int ty = (int)(r.y + (r.height - tam) / 2);
+    DrawText(texto, tx, ty, tam, hover ? WHITE : LIGHTGRAY);
+
+    // Triángulos a los lados cuando el mouse está encima
+    if (hover) {
+        float cy = r.y + r.height / 2;
+        DrawTriangle({r.x - 35, cy - 14}, {r.x - 35, cy + 14}, {r.x - 12, cy}, WHITE);
+        DrawTriangle({r.x + r.width + 35, cy - 14}, {r.x + r.width + 12, cy}, {r.x + r.width + 35, cy + 14}, WHITE);
+    }
+
+    return hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+}
+
 
 Pantalla pantallaMenu() {
-    ClearBackground(DARKBLUE);
-
-    const char *texto = "MENU PRINCIPAL";
-    int tamanio = 40;
-    int x = (GetScreenWidth() - MeasureText(texto, tamanio)) / 2;
-    DrawText(texto, x, 150, 40, WHITE);
-
-    Rectangle botonPLAY = {300, 200, 200, 50};
-    Rectangle botonSALIR = {300, 300, 200, 50};
-    DrawRectangleRec(botonPLAY, BLUE);
-    DrawTexturePro(texturaPlay, {0, 0, (float)texturaPlay.width, (float)texturaPlay.height}, botonPLAY, {0, 0}, 0.0f, WHITE);
-
-    if (CheckCollisionPointRec(GetMousePosition(), botonPLAY)) {
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            //return JUEGO;
-            return ELEGIRPERSONAJE;
+    // Control del tiempo para cambiar el fondo
+    if (!cambiandoFondo) {
+        tiempoFondoMenu += GetFrameTime();
+        if (tiempoFondoMenu >= duracionFondoMenu) {
+            tiempoFondoMenu = 0.0f;
+            cambiandoFondo = true;
+            oscureciendoFondo = true;
         }
     }
-    DrawRectangleRec(botonSALIR, RED);
-    if (CheckCollisionPointRec(GetMousePosition(), botonSALIR)) {
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            return SALIR;
+    // Transicion entre fondos
+    if (cambiandoFondo) {
+        if (oscureciendoFondo) {
+            opacidadFondo += GetFrameTime() * 2.0f;
+            if (opacidadFondo >= 1.0f) {
+                opacidadFondo = 1.0f;
+                fondoMenuActual =
+                    (fondoMenuActual + 1) % (int)FondosMenu.size();
+                oscureciendoFondo = false;
+            }
+        }else{
+            opacidadFondo -= GetFrameTime() * 2.0f;
+            if (opacidadFondo <= 0.0f) {
+                opacidadFondo = 0.0f;
+                cambiandoFondo = false;
+            }
         }
     }
+    // Dibujar fondo
+    Texture2D fondo = FondosMenu[fondoMenuActual];
+    DrawTexturePro(
+        fondo,
+        {0, 0, (float)fondo.width, (float)fondo.height},
+        {0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()},
+        {0, 0}, 0.0f, WHITE
+    );
+    // Oscurecer solamente el fondo
+    DrawRectangle(
+        0, 0,
+        GetScreenWidth(),
+        GetScreenHeight(),
+        Fade(BLACK, opacidadFondo)
+    );
+
+    // Titulo
+    const char *texto = "ENIGMA MANOR";
+    int tamanio = 90;
+    int x = (GetScreenWidth() - MeasureText(texto, tamanio)) / 6;
+    DrawText(texto, x, 300, tamanio, WHITE);
+    // Botones
+        // Botones
+    Rectangle botonNEWGAME  = {350, 450, 400, 70};
+    Rectangle botonCONTINUE = {350, 550, 400, 70};
+    Rectangle botonSALIR    = {350, 650, 400, 70};
+
+    if (BotonMenu(botonNEWGAME, "NEW GAME")) {
+        GameOver();                           // reinicia mapas, vida y posición
+        remove(archivoGuardado.c_str());      // borra el guardado viejo
+        personajeSeleccionado = 0;
+        return ELEGIRPERSONAJE;
+    }
+
+    if (BotonMenu(botonCONTINUE, "CONTINUE")) {
+        if (cargarPartida()) return JUEGO;    // si cargó bien, entra directo al juego
+    }
+
+    if (BotonMenu(botonSALIR, "SALIR")) return SALIR;
+
     return MENU;
 }
 
@@ -2020,9 +2106,11 @@ void GameOver(){
 
 void guardarPartida() {
     if (jugador.vida <= 0) return;   // no guardar si estas muerto
+    if (personajeSeleccionado == 0) return; 
 
     DatosGuardado d;
     d.version = versionGuardado;
+    d.personaje = personajeSeleccionado;
     d.vida = jugador.vida;
     d.mapa = mapaActual;
     d.x = jugadorPos.x;
@@ -2046,11 +2134,12 @@ void guardarPartida() {
 bool cargarPartida() {
     ifstream archivo(archivoGuardado, ios::binary);
     if (!archivo) return false;
-
+    
     DatosGuardado d;
     archivo.read((char*)&d, sizeof(d));
     if (archivo.gcount() != (streamsize)sizeof(d)) return false;   // archivo incompleto
     if (d.version != versionGuardado) return false;
+    if (d.personaje < 1 || d.personaje > 2) return false;
 
     // Validar antes de aplicar nada
     if (d.mapa < 0 || d.mapa >= (int)listaMapas.size()) return false;
@@ -2065,6 +2154,8 @@ bool cargarPartida() {
     jugadorPos = {d.x, d.y};
     jugadorPixeles = celdaAPixeles(jugadorPos);
     direccionJugador = (Direccion)d.direccion;
+    personajeSeleccionado = d.personaje;
+    TexturasJugadores(d.personaje);
     jugadorMoviendose = false;
     mostrandoEnigma = false;
     invulnerable = 0.0f;
