@@ -173,6 +173,8 @@ struct DatosGuardado {
     int personaje; 
 };
 
+
+
 //========= CLASES ==========
     // Trampas (clase base)
 class Trampas{
@@ -251,6 +253,35 @@ class Mimic : public Trampas{
             return despierto_m && !frames_T.empty() && frameactual_T >= (int)frames_T.size() - 1;
         }
 };
+
+
+
+class Panel{
+    private:
+        int sala;
+        Pos pos;
+        string codigo;
+        int salaPuerta; //Sala Abre
+        Pos puertaAbre; //Puerta Abre
+        string pin = "";
+        bool abierto = false;
+    public:
+        //Panel(0, {1,4}, "1234", 0, {0,4})
+        //SalaC CeldaC Codigo SalaA PuertaA
+        Panel(int s, Pos p, string c, int sp, Pos pa)
+            : sala(s), pos(p), codigo(c), salaPuerta(sp), puertaAbre(pa){}
+        bool Abierto() const {return abierto;}
+        bool Cerca() const;
+        void Actualizar();
+        void Dibujar();
+
+        int GetSala() const { return sala; }
+        Pos GetPos() const { return pos; }
+        int GetSalaPuerta() const { return salaPuerta; }
+        Pos GetPuertaAbre() const { return puertaAbre; }
+};
+
+
 //========= VARIABLES GLOBALES ==========
     //NPC
 int npcActual=0;
@@ -327,6 +358,10 @@ int opcionDialogo = 0;
 
 bool eligiendoRespuesta = false;
 
+vector<Panel> paneles;
+
+
+
 //========= PROTOTIPOS ==========
     // Utilidades
 bool mismaPosicion(Pos a, Pos b);
@@ -399,6 +434,10 @@ void dibujarUIMimic();
 void guardarPartida();
 bool cargarPartida();
 void ReproducirVideo(const char* carpeta, int total, float fps);
+bool panelAbierto();
+void manejarPaneles();
+void dibujarPanelesMundo();
+void dibujarUIPaneles();
 
 //========== RECURSOS ========
 Sound CAIDAVID;
@@ -817,6 +856,7 @@ void MapasJuego() {
     for (int i = 0; i < 10; i++) tablaPuertas.cubetas[i].clear();
     listaMapas.resize(8);
     grafo.resize(8);      // nodo por sala
+    paneles.clear();
 
     // ======== NOMBRES MAPAS ==========
     listaMapas[0].nombre = "Entrada Principal";
@@ -829,16 +869,17 @@ void MapasJuego() {
     listaMapas[7].nombre = "El Laberinto";
 
     // ====== NUMERO TRAMPA ===========
-        //16 MIMIC
-        //15 ACIDO
-        //14 PINCHOS
+        //  6 ENIGMA
+        // 16 MIMIC
+        // 15 ACIDO
+        // 14 PINCHOS
 
     // ========= MAPAS =========
     listaMapas[0].celdas = {
         { 5, 1, 1, 3, 1, 3, 1, 1, 4},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
-        { 5, 0, 0, 6, 0, 0, 0, 0, 4}, // <-- El '6' en (3, 3) es el pedestal del enigma
+        { 5, 0, 0, 0, 0, 0, 0, 0, 4}, // <-- El '6' en (3, 3) es el pedestal del enigma
         {11, 0, 0, 0, 0, 0, 0, 0,13},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
@@ -950,7 +991,7 @@ void MapasJuego() {
     // ========= ENIGMAS ==========
     //Mapa 0 - Enigma
     //listaMapas[0].puertaAbierta = false;
-    listaMapas[0].enigma = {
+    /*     listaMapas[0].enigma = {
         true, false, {4, 3},
         "Tengo agujas pero no coso, tengo numeros pero no cuento. ¿Que soy?",
         {"1) Un reloj", "2) Un cactus", "3) Una brujula"},
@@ -964,7 +1005,7 @@ void MapasJuego() {
         {"1) Una deuda", "2) Un agujero", "3) El silencio"},
         1, // Respuesta correcta: 1 ("2) Un agujero")
         1, {19,2}
-    };
+    }; */
 
 
     
@@ -995,6 +1036,9 @@ void MapasJuego() {
 
     // ========= PUERTAS BLOQUEADAS ==============
     bloquearPuerta(0, {0,4});
+
+    // ========== PANELES ===============
+    paneles.push_back(Panel(0, {0,4}, "1234", 0, {0,4}));
 }
 
 void Capasjuego(){
@@ -1592,6 +1636,7 @@ void dibujarEscena() {
 
     BeginMode2D(camara);
         dibujarMapa(listaMapas[mapaActual].celdas);   // capa de abajo
+        dibujarPanelesMundo();
         dibujarObjetos();
         dibujarNPCs();
         dibujarMapa(listaMapas[mapaActual].capa2);    // capa de encima
@@ -2547,29 +2592,31 @@ Pantalla pantallaMenu() {
 void mapa() {
     ClearBackground(BLACK);
     if (invulnerable > 0.0f) invulnerable -= GetFrameTime();
-
-    if (!mostrandoEnigma && !trampaMimic.Despierto_m() && !conversacionActiva) {
+    
+    manejarEnigma();
+    manejarMimic();
+    manejarPaneles();
+    if (!mostrandoEnigma && !trampaMimic.Despierto_m() 
+        && !conversacionActiva && !panelAbierto()) {
         moverJugador();
-        manejarEnigma();
-        manejarMimic();
     }
     actualizarNombreSala();
+    revisarTrampas();
+
     dibujarEscena();
+    dibujarOscuridad();
+
+    Vida();   
+    dibujarNombreSala();
+    validarDiario();
+
     detectarNPC();
-    if(conversacionActiva){
-        manejarArbolDialogos();
-    }
-    if(!conversacionActiva){
-        recogerObjetos();
-        revisarTrampas();
-    }
+    recogerObjetos();
     dibujarUIEnigma();
     dibujarUIMimic();
-    dibujarOscuridad();
-    Vida();         
-    dibujarNombreSala();
-    if(!conversacionActiva){
-        validarDiario();
+    dibujarUIPaneles();
+    if(conversacionActiva && npcCercano != nullptr){
+        Dialogos(npcCercano->retrato, npcCercano->nombre, npcCercano->dialogos[lineaDialogo]);
     }
     conversacion();
 }
@@ -2693,4 +2740,105 @@ void ReproducirVideo(const char* carpeta, int total, float fps) {
         EndDrawing();
     }
     UnloadTexture(tex);
+}
+
+
+//CLASS PANEL
+//Cerca de Puerta con PIN
+bool Panel::Cerca() const {
+    return mapaActual == sala && puertaBloqueada(salaPuerta, puertaAbre) && abs(jugadorPos.x - pos.x) + abs(jugadorPos.y - pos.y) <= 1;
+}
+//TECLADO PIN
+void Panel::Actualizar() {
+    // Si esta cerrado se puede interactuar
+    if (!abierto) {
+        if (Cerca() && !jugadorMoviendose && IsKeyPressed(KEY_E)) {
+            abierto = true;
+            pin = "";
+        }
+        return;
+    }
+    // Si esta abierto: lee numeros
+    for (int k = 0; k <= 9; k++) {
+        if ((IsKeyPressed(KEY_ZERO + k) || IsKeyPressed(KEY_KP_0 + k)) && pin.size() < 4)
+            pin.push_back('0' + k);                 // push: agrega
+    }
+    if (IsKeyPressed(KEY_BACKSPACE) && !pin.empty())
+        pin.pop_back();                             // pop: borra el ultimo
+    if (IsKeyPressed(KEY_Q))
+        abierto = false;                            // salir
+
+    // Enter: revisar el codigo
+    if ((IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) && pin.size() == 4) {
+        if (pin == codigo) {
+            desbloquearPuerta(salaPuerta, puertaAbre);
+            abierto = false;
+        }
+        pin = "";                                   // vaciar si fallo
+    }
+}
+//DIBUJA TECLADO
+void Panel::Dibujar() {
+    if (!abierto) {
+        if (Cerca() && !jugadorMoviendose) {
+            DrawRectangle(GetScreenWidth() / 2 - 180, GetScreenHeight() - 100, 360, 40, Fade(BLACK, 0.8f));
+            DrawText("Presiona [E] para usar el panel", GetScreenWidth() / 2 - 140, GetScreenHeight() - 90, 20, YELLOW);
+        }
+        return;
+    }
+
+    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.7f));
+    float px = GetScreenWidth() / 2.0f - 170;
+    float py = GetScreenHeight() / 2.0f - 270;
+    DrawText(string(pin.size(), '*').c_str(), px + 100, py, 60, WHITE);
+
+    for (int i = 0; i < 12; i++) {
+        Rectangle r = {px + (i % 3) * 120, py + 100 + (i / 3) * 100, 100, 80};
+        Color c = DARKGRAY;
+        const char* texto = TextFormat("%d", i + 1);
+        if (i == 9)  { c = RED;   texto = "<-"; }
+        if (i == 10) { texto = "0"; }
+        if (i == 11) { c = GREEN; texto = "OK"; }
+        DrawRectangleRec(r, c);
+        DrawText(texto, r.x + 30, r.y + 20, 40, WHITE);
+
+        // Clic con mouse
+        if (CheckCollisionPointRec(GetMousePosition(), r) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            if (i < 9 && pin.size() < 4) pin.push_back('1' + i);
+            else if (i == 9 && !pin.empty()) pin.pop_back();
+            else if (i == 10 && pin.size() < 4) pin.push_back('0');
+            else if (i == 11 && pin.size() == 4) {
+                if (pin == codigo) {
+                    desbloquearPuerta(salaPuerta, puertaAbre);
+                    abierto = false;
+                }
+                pin = "";
+            }
+        }
+    }
+}
+
+bool panelAbierto() {
+    for (auto& p : paneles) if (p.Abierto()) return true;
+    return false;
+}
+
+void manejarPaneles() {
+    for (auto& p : paneles) p.Actualizar();
+}
+
+void dibujarUIPaneles() {
+    for (auto& p : paneles) p.Dibujar();
+}
+// Dibuja el aparato en la pared (dentro de BeginMode2D)
+void dibujarPanelesMundo() {
+    for (auto& p : paneles) {
+        if (p.GetSala() != mapaActual) continue;
+        Pos c = p.GetPos();
+        bool bloqueada = puertaBloqueada(p.GetSalaPuerta(), p.GetPuertaAbre());
+        Rectangle r = { (float)(c.x * tamanoCelda + 20), (float)(c.y * tamanoCelda + 15), 40, 50 };
+        DrawRectangleRec(r, DARKGRAY);
+        DrawRectangle((int)r.x + 8, (int)r.y + 8, 24, 12, bloqueada ? RED : GREEN);
+        DrawRectangleLinesEx(r, 2, BLACK);
+    }
 }
