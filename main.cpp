@@ -358,7 +358,8 @@ void iniciarConversacion(NPC& npc);
 void manejarArbolDialogos();
 void Opciones();
 void liberarArbol(NodoDialogos* nodo);
-void dibujarArbolDialogos();
+void manejarArbolDialogos();
+void actualizarDialogo();
     // Pantallas y flujo
 void pantallaCarga(int progreso);
 Pantalla pantallaMenu();
@@ -1558,15 +1559,6 @@ void detectarNPC(){
             iniciarConversacion(*npcCercano);
         }
     }
-
-    if(conversacionActiva && IsKeyPressed(KEY_SPACE)){
-        lineaDialogo++;
-
-        if(lineaDialogo >= npcCercano->dialogos.size()){
-            conversacionActiva = false;
-            lineaDialogo = 0;
-        }
-    }
 }
 
     //HUD
@@ -1686,7 +1678,8 @@ void InicializarNPCs(int personajeSeleccionado){
         "NPC",
         "Hola",
         "Elige una opción",
-        "[1] [2]"
+        "[1]",
+        "[2]"
     );
     ferber.raizDialogo->izquierdo = crearNodo(
         "PROTA",
@@ -2100,12 +2093,66 @@ void validarDiario(){
     }
 }
 
+void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& texto){
+    
+    string nombreMostrar = nombre;
+    Texture2D retratoMostrar = texturaRetrato;
+    string textoMostrar = texto;
+    
+    if(texto.find("PROTA: ") == 0){
+        nombreMostrar = prota;
+        retratoMostrar = retratoProta;
+        textoMostrar = texto.substr(7);
+    }else{
+
+        nombreMostrar = nombre;
+        retratoMostrar = texturaRetrato;
+    }
+
+    float cajaX = 20;
+    float cajaY = GetScreenHeight() - 250;
+    float cajaW = GetScreenWidth() - 40;
+    float cajaH = 220;
+    float retratoTam = 180;
+
+    DrawRectangle(cajaX, cajaY, cajaW, cajaH, BLACK);
+    DrawRectangleLinesEx({cajaX, cajaY, cajaW, cajaH}, 4, RAYWHITE);
+
+    Rectangle src = {0, 0, (float)retratoMostrar.width, (float)retratoMostrar.height};
+    Rectangle dst = {cajaX + cajaW - retratoTam - 10, cajaY - retratoTam - 10, retratoTam, retratoTam};
+    DrawRectangle(dst.x - 5, dst.y -5, dst.width + 10, dst.height + 10, BLACK);
+    DrawRectangleLinesEx({dst.x - 5, dst.y - 5, dst.width + 10, dst.height +10}, 3, RAYWHITE);
+    DrawTexturePro(retratoMostrar, src, dst, {0,0}, 0, WHITE);
+
+    Rectangle nombreBox= {cajaX +10, cajaY -75, 220, 60};
+    DrawRectangleRec(nombreBox, BLACK);
+    DrawRectangleLinesEx(nombreBox, 3, RAYWHITE);
+    DrawText(nombreMostrar.c_str(), nombreBox.x + 20, nombreBox.y +15, 30, RAYWHITE);
+    DrawTextEx(fuenteDialogos, textoMostrar.c_str(),{cajaX + 30, cajaY + 40}, 35, 1, WHITE);
+    DrawText(">", cajaX + cajaW - 50, cajaY + cajaH - 50, 40, RAYWHITE);
+
+    Opciones();
+}
+
+void conversacion(){
+    if(!conversacionActiva || npcCercano == nullptr)return;
+    if(nodoActual != nullptr){
+        string textoMostrar = nodoActual->texto;
+        Dialogos(npcCercano->retrato, npcCercano->nombre, textoMostrar);
+    }else if(!npcCercano->dialogos.empty()){
+        if(lineaDialogo>=0 && lineaDialogo < (int)npcCercano->dialogos.size()){
+            Dialogos(npcCercano->retrato, npcCercano->nombre, npcCercano->dialogos[lineaDialogo]);
+        }
+    }
+}
+
 void iniciarConversacion(NPC& npc){
-    if(npc.raizDialogo == nullptr) return;
+    if(npc.raizDialogo == nullptr && npc.dialogos.empty()) return;
 
     npcCercano = &npc;
     conversacionActiva = true;
     nodoActual = npc.raizDialogo;
+    lineaDialogo = 0;
     opcionDialogo = 0;
 }
 
@@ -2161,46 +2208,21 @@ void liberarArbol(NodoDialogos* nodo){
     delete nodo;
 }
 
-void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& texto){
-    
-    string nombreMostrar = nombre;
-    Texture2D retratoMostrar = texturaRetrato;
-    string textoMostrar = texto;
-    
-    if(texto.find("PROTA") == 0){
-        nombreMostrar = prota;
-        retratoMostrar = retratoProta;
-        textoMostrar = texto.substr(6);
-    }else if(texto.find("NPC") == 0){
+void actualizarDialogos(){
+    if(!conversacionActiva || npcCercano == nullptr) return;
+    if(nodoActual != nullptr){
+        manejarArbolDialogos();
+    }else if(!npcCercano->dialogos.empty()){
+        if(IsKeyPressed(KEY_SPACE)){
+            lineaDialogo++;
 
-        nombreMostrar = nombre;
-        retratoMostrar = texturaRetrato;
-        textoMostrar = texto.substr(4);
+            if(lineaDialogo >= (int)npcCercano->dialogos.size()){
+                conversacionActiva = false;
+                lineaDialogo = 0;
+                npcCercano = nullptr;
+            }
+        }
     }
-
-    float cajaX = 20;
-    float cajaY = GetScreenHeight() - 250;
-    float cajaW = GetScreenWidth() - 40;
-    float cajaH = 220;
-    float retratoTam = 180;
-
-    DrawRectangle(cajaX, cajaY, cajaW, cajaH, BLACK);
-    DrawRectangleLinesEx({cajaX, cajaY, cajaW, cajaH}, 4, RAYWHITE);
-
-    Rectangle src = {0, 0, (float)retratoMostrar.width, (float)retratoMostrar.height};
-    Rectangle dst = {cajaX + cajaW - retratoTam - 10, cajaY - retratoTam - 10, retratoTam, retratoTam};
-    DrawRectangle(dst.x - 5, dst.y -5, dst.width + 10, dst.height + 10, BLACK);
-    DrawRectangleLinesEx({dst.x - 5, dst.y - 5, dst.width + 10, dst.height +10}, 3, RAYWHITE);
-    DrawTexturePro(retratoMostrar, src, dst, {0,0}, 0, WHITE);
-
-    Rectangle nombreBox= {cajaX +10, cajaY -75, 220, 60};
-    DrawRectangleRec(nombreBox, BLACK);
-    DrawRectangleLinesEx(nombreBox, 3, RAYWHITE);
-    DrawText(nombreMostrar.c_str(), nombreBox.x + 20, nombreBox.y +15, 30, RAYWHITE);
-    DrawTextEx(fuenteDialogos, textoMostrar.c_str(),{cajaX + 30, cajaY + 40}, 35, 1, WHITE);
-    DrawText(">", cajaX + cajaW - 50, cajaY + cajaH - 50, 40, RAYWHITE);
-
-    Opciones();
 }
 
     //PANTALLA
@@ -2329,12 +2351,11 @@ Pantalla pantallaMenu() {
 void mapa() {
     ClearBackground(BLACK);
     if (invulnerable > 0.0f) invulnerable -= GetFrameTime();
-    manejarEnigma();
-    manejarMimic();
 
     if (!mostrandoEnigma && !trampaMimic.Despierto_m() && !conversacionActiva) {
         moverJugador();
-        
+        manejarEnigma();
+        manejarMimic();
     }
 
     actualizarNombreSala();
@@ -2353,6 +2374,7 @@ void mapa() {
     dibujarOscuridad();
     Vida();         
     dibujarNombreSala();
+    conversacion();
 }
 
 void GameOver(){
