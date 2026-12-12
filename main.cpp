@@ -9,6 +9,12 @@
 #include <cstdio>
 #include <queue>
 #include <algorithm>
+
+#include <cstdlib>      //EJECUTABLE
+#ifdef __linux__        
+#include <sys/stat.h>
+#endif                  //FIN EJECUTABLE
+
 using namespace std;
 
 //========= CONSTANTES ==========
@@ -16,7 +22,7 @@ const int tamanoCelda = 80; // 80x80 pix
     //   MAPA, ENIGMAS Y JUGADOR
 const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
-const string archivoGuardado = "guardado.txt";
+string archivoGuardado = "guardado.txt";
 const int numSalas = 8;
 const int versionGuardado = 1;
 
@@ -430,7 +436,23 @@ int main() {
     int ancho = GetMonitorWidth(0);
     int alto = GetMonitorHeight(0);
 
+    ChangeDirectory(GetApplicationDirectory());
+
+    #ifdef __linux__
+    const char* home = getenv("HOME");
+    if (home) {
+        string carpetaGuardado = string(home) + "/.local/share/MansionEnigmas";
+        mkdir(carpetaGuardado.c_str(), 0755);
+        archivoGuardado = carpetaGuardado + "/guardado.txt";
+    }
+    #endif
+
     InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
+
+    Image icono = LoadImage("assets/images/icono.png");
+    SetWindowIcon(icono);
+    UnloadImage(icono);
+
     InitAudioDevice();
     CargarSonidos();
     CargarTexturas();
