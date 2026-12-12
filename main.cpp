@@ -23,7 +23,7 @@ const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
 string archivoGuardado = "guardado.txt";
 const int numSalas = 8;
-const int versionGuardado = 1;
+const int versionGuardado = 2;
 
 
 //========= ENUMS ==========
@@ -34,7 +34,10 @@ enum Pantalla {
     ELEGIRPERSONAJE,
     JUEGO,
     SALIR,
-    GAMEOVER
+    PAUSA,
+    GAMEOVER,
+    NEWGAME,
+    CONTINUE
 };
     // DIRECCIONES DE MOVIMIENTO
 enum Direccion {
@@ -111,6 +114,15 @@ struct objetoMapa{
     bool recogido;
 };
 
+struct NodoDialogos{
+    string hablante;
+    string texto;
+    string OpcionIZ;
+    string OpcionDE;
+    NodoDialogos* izquierdo;
+    NodoDialogos* derech;
+};
+
 struct NPC{
     int id;
     string nombre;
@@ -119,6 +131,7 @@ struct NPC{
     int mapa;
     Pos posicion;
     vector<string> dialogos;
+    NodoDialogos* raizDialogo = nullptr;
 };
 //Estado de una puerta concreta (sala + celda)
 struct EstadoPuerta{
@@ -126,6 +139,18 @@ struct EstadoPuerta{
     Pos pos;
     bool bloqueada;
 };
+
+NodoDialogos* crearNodo(string hablante, string texto, string OpcionIZ = "", string OpcionDE = ""){
+    NodoDialogos* nuevo = new NodoDialogos;
+    nuevo->hablante = hablante;
+    nuevo-> texto = texto;
+    nuevo->OpcionIZ = OpcionIZ;
+    nuevo->OpcionDE = OpcionDE;
+    nuevo->izquierdo = nullptr;
+    nuevo->derech = nullptr;
+
+    return nuevo;
+}
 
 struct TablaPuertas{
     vector<EstadoPuerta> cubetas[10];
@@ -145,6 +170,7 @@ struct DatosGuardado {
     int direccion;
     int enigmaResuelto[numSalas];
     int visitada[numSalas];
+    int personaje; 
 };
 
 
@@ -166,7 +192,7 @@ class Trampas{
     public:
         Trampas(Pos, float, int, float, float, vector<Texture2D>);
         virtual ~Trampas() {};
-        void ActualizarAnimacion();
+        virtual void ActualizarAnimacion();
         virtual bool Activado() const;
         float Getdano() const { return dano_T; }
         Texture2D GetTextura() const { return frames_T[frameactual_T]; }
@@ -206,7 +232,6 @@ class Mimic : public Trampas{
 
         void Despertar_m(){ despierto_m = true; }
         bool Despierto_m() const { return despierto_m; }
-
         void Reiniciar_m(){
             despierto_m = false;
             frameactual_T = 0;
@@ -214,7 +239,7 @@ class Mimic : public Trampas{
         }
 
         // Avanza frame a frame solo si ya lo despertaron, y se queda en el ultimo
-        void ActualizarMimic_m(){
+        void Actualizaranimacion(){
             if(!despierto_m || frames_T.empty()) return;
             tiempoframe_T += GetFrameTime();
             if(tiempoframe_T >= duracionframe_T && frameactual_T < (int)frames_T.size() - 1){
@@ -292,6 +317,7 @@ TablaPuertas tablaPuertas;
 Pinchos trampaPinchos(vector<Texture2D>{});
 Acido trampaAcido(vector<Texture2D>{});
 Mimic trampaMimic(vector<Texture2D>{});
+vector<Trampas*> trampas = { &trampaPinchos, &trampaAcido, &trampaMimic };
     // Enigmas
 bool mostrandoEnigma = false;
 bool conversacionActiva = false;
@@ -318,6 +344,19 @@ vector<CodexNotas> codex = {
 vector<NotasTxt> notas = {
     {"INTRODUCCIÓN", "assets/codex/preuba.txt", true}
 };
+vector<Texture2D> FondosMenu {};
+float opacidadFondo = 0.0f;
+bool cambiandoFondo = false;
+bool oscureciendoFondo = true;
+int fondoMenuActual = 0;
+float tiempoFondoMenu = 0.0f;
+const float duracionFondoMenu = 3.0f;
+
+NodoDialogos* nodoActual = nullptr;
+
+int opcionDialogo = 0;
+
+bool eligiendoRespuesta = false;
 
 vector<Panel> paneles;
 
@@ -375,6 +414,13 @@ Rectangle DistDiario(float& animentrada, float& fo);
 void animacionDiario(Texture2D texturaDiario, float& animentrada);
 void Diario(float& animentrada);
 void validarDiario();
+void iniciarConversacion(NPC& npc);
+void manejarArbolDialogos();
+void Opciones();
+void liberarArbol(NodoDialogos* nodo);
+void manejarArbolDialogos();
+void actualizarDialogos();
+void conversacion();
     // Pantallas y flujo
 void pantallaCarga(int progreso);
 Pantalla pantallaMenu();
@@ -467,6 +513,9 @@ Texture2D mimic1;
 Texture2D mimic2;
 Texture2D mimic3;
 
+Texture2D menu_Tx;;
+Texture2D menu_Ty;
+Texture2D menu_Tz;
 Font fuenteDiario;
 Font fuenteNotas;
 Font fuenteDialogos;
@@ -494,7 +543,7 @@ int main() {
     }
     #endif
 
-    InitWindow(ancho, alto, "MANSION DE LOS ENIGMAS");
+    InitWindow(ancho, alto, "ENIGMAS MANOR");
 
     Image icono = LoadImage("assets/images/icono.png");
     SetWindowIcon(icono);
@@ -509,21 +558,18 @@ int main() {
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
 
-    Pantalla PantallaActual = ELEGIRPERSONAJE;
+    Pantalla PantallaActual = MENU;
 
     MapasJuego();
     Capasjuego();
     InicializarObjetos();
-    InicializarNPCs(personajeSeleccionado);
 
     listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
-    cargarPartida();
 
     camara.zoom = 1.0f;
     camara.rotation = 0.0f;
 
-    //Trampas (despues de CargarTexturas)
     trampaPinchos = Pinchos(vector<Texture2D>{spikes_0, spikes_1, spikes_2, spikes_3});
     trampaPinchos.SetSonido(sonidoSpikes);
     trampaAcido = Acido(vector<Texture2D>{acid1, acid2, acid3, acid4});
@@ -547,6 +593,7 @@ int main() {
         if (IsKeyPressed(KEY_F4)) {
             CloseWindow();
         }
+        if (PantallaActual == SALIR) break;
         BeginDrawing();
         switch (PantallaActual) {
             case CARGA:
@@ -561,10 +608,12 @@ int main() {
 
             case MENU:
                 PantallaActual = pantallaMenu();
+                DrawTexture(texturaCursor, (int)mouse.x, (int)mouse.y, WHITE);
                 break;
 
             case ELEGIRPERSONAJE:
                 PantallaActual = SeleccionPersonaje();
+                DrawTexture(texturaCursor, (int)mouse.x, (int)mouse.y, WHITE);
                 break;
 
             case JUEGO:
@@ -609,9 +658,18 @@ int main() {
 
         EndDrawing();
     }
+
     guardarPartida();
+
+    for(auto& npc : npcs){
+        liberarArbol(npc.raizDialogo);
+        UnloadTexture(npc.sprite);
+        UnloadTexture(npc.retrato);
+    }
+    npcs.clear();
     LiberarSonidos();
     UnloadTexture(texturaPlay);
+    for (Texture2D& t : FondosMenu) UnloadTexture(t);
     UnloadMusicStream(musicaFondo);
     for (int i = 0; i < 6; i++) UnloadTexture(framesCarga[i]);
     CloseAudioDevice();
@@ -758,6 +816,9 @@ void CargarTexturas() {
     llaveT = {"llave de trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 100};
     llaveP = {"llave de pico", "Una llave en forma de pico", LoadTexture("assets/images/Game/llave4.png"), 100};
 
+    FondosMenu.push_back(LoadTexture("assets/images/Game/menu_Ty.png"));
+    FondosMenu.push_back(LoadTexture("assets/images/Game/menu_Tz.png"));
+    FondosMenu.push_back(LoadTexture("assets/images/Game/menu_Tx.png"));
 }
 
 void CargarSonidos() {
@@ -1182,7 +1243,7 @@ void revisarTrampas(){
     && trampaAcido.Activado()){
         QuitarVida(trampaAcido.Getdano());
     }
-    trampaMimic.ActualizarMimic_m();
+    trampaMimic.ActualizarAnimacion();
     if(trampaMimic.Activado() && jugadorCercaDeMimic_m()){
         invulnerable = 0.0f;   // para que el golpe no se bloquee
         QuitarVida(trampaMimic.Getdano());
@@ -1597,6 +1658,8 @@ void dibujarNPCs(){
 }
 
 void detectarNPC(){
+    if(conversacionActiva)return;
+    
     npcCercano = nullptr;
 
     for(auto& npc : npcs){
@@ -1613,17 +1676,7 @@ void detectarNPC(){
     if(npcCercano != nullptr && !conversacionActiva){
         DrawText("Hablar [Q]", GetScreenWidth()/2 - 70, GetScreenHeight() - 100, 25, RED);
         if(IsKeyPressed(KEY_Q)){
-            conversacionActiva = true;
-            lineaDialogo = 0;
-        }
-    }
-
-    if(conversacionActiva && IsKeyPressed(KEY_SPACE)){
-        lineaDialogo++;
-
-        if(lineaDialogo >= npcCercano->dialogos.size()){
-            conversacionActiva = false;
-            lineaDialogo = 0;
+            iniciarConversacion(*npcCercano);
         }
     }
 }
@@ -1735,16 +1788,50 @@ void Personajes(Rectangle dstDiario){
 }
 
 void InicializarNPCs(int personajeSeleccionado){
+
+    for(auto& npc : npcs){
+        liberarArbol(npc.raizDialogo);
+        if(IsTextureValid(npc.sprite))UnloadTexture(npc.sprite);
+        if(IsTextureValid(npc.retrato))UnloadTexture(npc.retrato);
+    }
+
+    npcs.clear();
+    npcCercano = nullptr;
+    nodoActual = nullptr;
+    conversacionActiva = false;
+    
     NPC ferber;
     ferber.nombre = "Ferber";
     ferber.sprite = LoadTexture("assets/images/Game/npc/Ferber.png");
     ferber.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
     ferber.posicion = {3,3};
     ferber.mapa = 1;
-    ferber.dialogos = {
-        ":v",
-        "PROTA: mmhuevo"
-    };
+    ferber.raizDialogo = crearNodo(
+        "NPC",
+        "Hola",
+        "[1]",
+        "[2]"
+    );
+    ferber.raizDialogo->izquierdo = crearNodo(
+        "PROTA: ",
+        "Eligo la 1"
+    );
+    ferber.raizDialogo->derech = crearNodo(
+        "PROTA: ",
+        "Eligo la 2"
+    );
+    ferber.raizDialogo->izquierdo->izquierdo = crearNodo(
+        "NPC",
+        "Felicidades. Ganaste un rotoplas :v"
+    );
+    ferber.raizDialogo->izquierdo->izquierdo->izquierdo = crearNodo(
+        "PROTA: ",
+        "Gracias..."
+    );
+    ferber.raizDialogo->derech->derech = crearNodo(
+        "NPC",
+        "No ganaste nada :v"
+    );
     npcs.push_back(ferber);
 
     NPC avaron;
@@ -1753,10 +1840,32 @@ void InicializarNPCs(int personajeSeleccionado){
     avaron.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
     avaron.posicion = {8,4};
     avaron.mapa = 3;
-    avaron.dialogos = {
-        ":P",
-        "PROTA: shet"
-    };
+    avaron.raizDialogo = crearNodo(
+        "NPC",
+        "Hola",
+        "[1]",
+        "[2]"
+    );
+    avaron.raizDialogo->izquierdo = crearNodo(
+        "PROTA: ",
+        "Eligo la 1"
+    );
+    avaron.raizDialogo->derech = crearNodo(
+        "PROTA: ",
+        "Eligo la 2"
+    );
+    avaron.raizDialogo->izquierdo->izquierdo = crearNodo(
+        "NPC",
+        "Felicidades. Ganaste un rotoplas :v"
+    );
+    avaron.raizDialogo->izquierdo->izquierdo->izquierdo = crearNodo(
+        "PROTA: ",
+        "Gracias..."
+    );
+    avaron.raizDialogo->derech->derech = crearNodo(
+        "NPC",
+        "No ganaste nada :v"
+    );
     npcs.push_back(avaron);
 
     NPC soul;
@@ -1765,10 +1874,32 @@ void InicializarNPCs(int personajeSeleccionado){
     soul.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
     soul.posicion = {5,3};
     soul.mapa = 0;
-    soul.dialogos = {
-        ":v",
-        "PROTA: mmhuevo"
-    };
+    soul.raizDialogo = crearNodo(
+        "NPC",
+        "Hola",
+        "[1]",
+        "[2]"
+    );
+    soul.raizDialogo->izquierdo = crearNodo(
+        "PROTA: ",
+        "Eligo la 1"
+    );
+    soul.raizDialogo->derech = crearNodo(
+        "PROTA: ",
+        "Eligo la 2"
+    );
+    soul.raizDialogo->izquierdo->izquierdo = crearNodo(
+        "NPC",
+        "Felicidades. Ganaste un rotoplas :v"
+    );
+    soul.raizDialogo->izquierdo->izquierdo->izquierdo = crearNodo(
+        "PROTA: ",
+        "Gracias..."
+    );
+    soul.raizDialogo->derech->derech = crearNodo(
+        "NPC",
+        "No ganaste nada :v"
+    );
     npcs.push_back(soul);
 }
 
@@ -2143,11 +2274,12 @@ void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& text
     Texture2D retratoMostrar = texturaRetrato;
     string textoMostrar = texto;
     
-    if(texto.find("PROTA:") == 0){
+    if(texto.find("PROTA: ") == 0){
         nombreMostrar = prota;
         retratoMostrar = retratoProta;
         textoMostrar = texto.substr(7);
     }else{
+
         nombreMostrar = nombre;
         retratoMostrar = texturaRetrato;
     }
@@ -2174,7 +2306,98 @@ void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& text
     DrawTextEx(fuenteDialogos, textoMostrar.c_str(),{cajaX + 30, cajaY + 40}, 35, 1, WHITE);
     DrawText(">", cajaX + cajaW - 50, cajaY + cajaH - 50, 40, RAYWHITE);
 
+    Opciones();
+}
 
+void conversacion(){
+    if(!conversacionActiva || npcCercano == nullptr)return;
+    if(nodoActual != nullptr){
+        string textoMostrar = nodoActual->texto;
+        Dialogos(npcCercano->retrato, npcCercano->nombre, textoMostrar);
+    }else if(!npcCercano->dialogos.empty()){
+        if(lineaDialogo>=0 && lineaDialogo < (int)npcCercano->dialogos.size()){
+            Dialogos(npcCercano->retrato, npcCercano->nombre, npcCercano->dialogos[lineaDialogo]);
+        }
+    }
+}
+
+void iniciarConversacion(NPC& npc){
+    if(npc.raizDialogo == nullptr && npc.dialogos.empty()) return;
+
+    npcCercano = &npc;
+    conversacionActiva = true;
+    nodoActual = npc.raizDialogo;
+    lineaDialogo = 0;
+    opcionDialogo = 0;
+}
+
+void manejarArbolDialogos(){
+    if(!conversacionActiva || nodoActual == nullptr) return;
+    bool dialogoIz = nodoActual->izquierdo != nullptr;
+    bool dialogoDE = nodoActual->derech != nullptr;
+
+    if(dialogoIz && dialogoDE){
+        if(IsKeyPressed(KEY_KP_1) || IsKeyPressed(KEY_ONE)){
+            nodoActual = nodoActual->izquierdo;
+        }else if(IsKeyPressed(KEY_KP_2) || IsKeyPressed(KEY_TWO)){
+            nodoActual = nodoActual->derech;
+        }
+    }else if(dialogoIz || dialogoDE){
+        if(IsKeyPressed(KEY_SPACE)){
+            if(dialogoIz){
+                nodoActual = nodoActual->izquierdo;
+            }else{
+                nodoActual = nodoActual->derech;
+            }
+        }
+    }else{
+        if(IsKeyPressed(KEY_SPACE)){
+            conversacionActiva = false;
+            nodoActual = nullptr;
+            npcCercano = nullptr;
+        }
+    }
+}
+
+void Opciones(){
+    if(!conversacionActiva || nodoActual == nullptr) return;
+    if(nodoActual->izquierdo == nullptr || nodoActual->derech == nullptr) return;
+    string textoMostrar = nodoActual->texto;
+    float x = 70.0f;
+    float y = GetScreenHeight() - 140.0f;
+    Color opcionTint;
+    if(personajeSeleccionado == 1){
+        opcionTint = opcionDialogo ? Color{80, 80,80,255} : RAYWHITE;
+    }else if (personajeSeleccionado == 2){
+        opcionTint = opcionDialogo ? Color{80, 80,80,255} : RAYWHITE;
+    }
+
+    DrawTextEx(fuenteDialogos, nodoActual->OpcionIZ.c_str(),{x,y}, 28, 1, opcionTint);
+    DrawTextEx(fuenteDialogos, nodoActual->OpcionDE.c_str(), {x,y+45}, 28, 1, opcionTint);
+}
+
+void liberarArbol(NodoDialogos* nodo){
+    if(nodo == nullptr) return;
+    liberarArbol(nodo->izquierdo);
+    liberarArbol(nodo->derech);
+    delete nodo;
+}
+
+void actualizarDialogos(){
+    if(!conversacionActiva || npcCercano == nullptr) return;
+    if(nodoActual != nullptr){
+        manejarArbolDialogos();
+    }else if(!npcCercano->dialogos.empty()){
+        if(IsKeyPressed(KEY_SPACE)){
+            lineaDialogo++;
+
+            if(lineaDialogo >= (int)npcCercano->dialogos.size()){
+                conversacionActiva = false;
+                lineaDialogo = 0;
+                npcCercano = nullptr;
+            }
+        }
+    }
 }
 
     //PANTALLA
@@ -2271,32 +2494,98 @@ Pantalla SeleccionPersonaje(){
 
     return ELEGIRPERSONAJE;
 }
+bool BotonMenu(Rectangle r, const char* texto) {
+    bool hover = CheckCollisionPointRec(GetMousePosition(), r);
+
+    // Fondo oscuro redondeado + borde blanco
+    DrawRectangleRounded(r, 0.5f, 12, Fade(BLACK, hover ? 0.80f : 0.55f));
+    DrawRectangleRoundedLinesEx(r, 0.5f, 12, hover ? 4.0f : 2.5f, hover ? WHITE : LIGHTGRAY);
+
+    // Texto centrado
+    int tam = 30;
+    int tx = (int)(r.x + (r.width - MeasureText(texto, tam)) / 2);
+    int ty = (int)(r.y + (r.height - tam) / 2);
+    DrawText(texto, tx, ty, tam, hover ? WHITE : LIGHTGRAY);
+
+    // Triángulos a los lados cuando el mouse está encima
+    if (hover) {
+        float cy = r.y + r.height / 2;
+        DrawTriangle({r.x - 35, cy - 14}, {r.x - 35, cy + 14}, {r.x - 12, cy}, WHITE);
+        DrawTriangle({r.x + r.width + 35, cy - 14}, {r.x + r.width + 12, cy}, {r.x + r.width + 35, cy + 14}, WHITE);
+    }
+
+    return hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+}
+
 
 Pantalla pantallaMenu() {
-    ClearBackground(DARKBLUE);
-
-    const char *texto = "MENU PRINCIPAL";
-    int tamanio = 40;
-    int x = (GetScreenWidth() - MeasureText(texto, tamanio)) / 2;
-    DrawText(texto, x, 150, 40, WHITE);
-
-    Rectangle botonPLAY = {300, 200, 200, 50};
-    Rectangle botonSALIR = {300, 300, 200, 50};
-    DrawRectangleRec(botonPLAY, BLUE);
-    DrawTexturePro(texturaPlay, {0, 0, (float)texturaPlay.width, (float)texturaPlay.height}, botonPLAY, {0, 0}, 0.0f, WHITE);
-
-    if (CheckCollisionPointRec(GetMousePosition(), botonPLAY)) {
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            //return JUEGO;
-            return ELEGIRPERSONAJE;
+    // Control del tiempo para cambiar el fondo
+    if (!cambiandoFondo) {
+        tiempoFondoMenu += GetFrameTime();
+        if (tiempoFondoMenu >= duracionFondoMenu) {
+            tiempoFondoMenu = 0.0f;
+            cambiandoFondo = true;
+            oscureciendoFondo = true;
         }
     }
-    DrawRectangleRec(botonSALIR, RED);
-    if (CheckCollisionPointRec(GetMousePosition(), botonSALIR)) {
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            return SALIR;
+    // Transicion entre fondos
+    if (cambiandoFondo) {
+        if (oscureciendoFondo) {
+            opacidadFondo += GetFrameTime() * 2.0f;
+            if (opacidadFondo >= 1.0f) {
+                opacidadFondo = 1.0f;
+                fondoMenuActual =
+                    (fondoMenuActual + 1) % (int)FondosMenu.size();
+                oscureciendoFondo = false;
+            }
+        }else{
+            opacidadFondo -= GetFrameTime() * 2.0f;
+            if (opacidadFondo <= 0.0f) {
+                opacidadFondo = 0.0f;
+                cambiandoFondo = false;
+            }
         }
     }
+    // Dibujar fondo
+    Texture2D fondo = FondosMenu[fondoMenuActual];
+    DrawTexturePro(
+        fondo,
+        {0, 0, (float)fondo.width, (float)fondo.height},
+        {0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()},
+        {0, 0}, 0.0f, WHITE
+    );
+    // Oscurecer solamente el fondo
+    DrawRectangle(
+        0, 0,
+        GetScreenWidth(),
+        GetScreenHeight(),
+        Fade(BLACK, opacidadFondo)
+    );
+
+    // Titulo
+    const char *texto = "ENIGMA MANOR";
+    int tamanio = 90;
+    int x = (GetScreenWidth() - MeasureText(texto, tamanio)) / 6;
+    DrawText(texto, x, 300, tamanio, WHITE);
+    // Botones
+        // Botones
+    Rectangle botonNEWGAME  = {350, 450, 400, 70};
+    Rectangle botonCONTINUE = {350, 550, 400, 70};
+    Rectangle botonSALIR    = {350, 650, 400, 70};
+
+    if (BotonMenu(botonNEWGAME, "NEW GAME")) {
+        GameOver();                           // reinicia mapas, vida y posición
+        remove(archivoGuardado.c_str());      // borra el guardado viejo
+        personajeSeleccionado = 0;
+        return ELEGIRPERSONAJE;
+    }
+
+    if (BotonMenu(botonCONTINUE, "CONTINUE")) {
+        if (cargarPartida()) return JUEGO;    // si cargó bien, entra directo al juego
+    }
+
+    if (BotonMenu(botonSALIR, "SALIR")) return SALIR;
+
     return MENU;
 }
 
@@ -2329,6 +2618,7 @@ void mapa() {
     if(conversacionActiva && npcCercano != nullptr){
         Dialogos(npcCercano->retrato, npcCercano->nombre, npcCercano->dialogos[lineaDialogo]);
     }
+    conversacion();
 }
 
 void GameOver(){
@@ -2359,9 +2649,11 @@ void GameOver(){
 
 void guardarPartida() {
     if (jugador.vida <= 0) return;   // no guardar si estas muerto
+    if (personajeSeleccionado == 0) return; 
 
     DatosGuardado d;
     d.version = versionGuardado;
+    d.personaje = personajeSeleccionado;
     d.vida = jugador.vida;
     d.mapa = mapaActual;
     d.x = jugadorPos.x;
@@ -2385,11 +2677,12 @@ void guardarPartida() {
 bool cargarPartida() {
     ifstream archivo(archivoGuardado, ios::binary);
     if (!archivo) return false;
-
+    
     DatosGuardado d;
     archivo.read((char*)&d, sizeof(d));
     if (archivo.gcount() != (streamsize)sizeof(d)) return false;   // archivo incompleto
     if (d.version != versionGuardado) return false;
+    if (d.personaje < 1 || d.personaje > 2) return false;
 
     // Validar antes de aplicar nada
     if (d.mapa < 0 || d.mapa >= (int)listaMapas.size()) return false;
@@ -2404,6 +2697,8 @@ bool cargarPartida() {
     jugadorPos = {d.x, d.y};
     jugadorPixeles = celdaAPixeles(jugadorPos);
     direccionJugador = (Direccion)d.direccion;
+    personajeSeleccionado = d.personaje;
+    TexturasJugadores(d.personaje);
     jugadorMoviendose = false;
     mostrandoEnigma = false;
     invulnerable = 0.0f;
