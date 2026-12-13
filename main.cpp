@@ -2066,14 +2066,10 @@ void recogerObjetos(){
 
 void InicializarObjetos(){
     objetosMapa.clear();
-    /*objetosMapa.push_back({llaveC, 7, {5,5}, false});
-    objetosMapa.push_back({llaveD, 8, {6,3}, false});
-    objetosMapa.push_back({llaveT, 8, {10,3}, false});
-    objetosMapa.push_back({llaveP, 7, {35,11}, false});*/
-    objetosMapa.push_back({llaveC, 3, {4,2}, false});
-    objetosMapa.push_back({llaveD, 3, {12,2}, false});
-    objetosMapa.push_back({llaveT, 3, {4,4}, false});
-    objetosMapa.push_back({llaveP, 3, {12,4}, false});
+    objetosMapa.push_back({llaveC, 7, {5,5}, false});
+    objetosMapa.push_back({llaveD, 8, {23,5}, false});
+    objetosMapa.push_back({llaveT, 8, {1,7}, false});
+    objetosMapa.push_back({llaveP, 7, {35,11}, false});
 }
 
 void inicializarPuertasLlaves(){
