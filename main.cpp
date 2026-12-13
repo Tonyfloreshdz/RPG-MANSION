@@ -79,7 +79,7 @@ struct Enigma {
     bool resuelto = false;
     Pos pos;
     string pregunta;
-    string opciones[3];
+    string opciones[4];
     int respuestaCorrecta; // 0, 1 o 2
     int salaPuerta = -1;   // sala de la puerta que abre
     Pos puertaAbre = {-1, -1};   // celda de la puerta que abre
@@ -267,7 +267,7 @@ class Mimic : public Trampas{
         }
 
         // Avanza frame a frame solo si ya lo despertaron, y se queda en el ultimo
-        void Actualizaranimacion(){
+        void ActualizarAnimacion(){
             if(!despierto_m || frames_T.empty()) return;
             tiempoframe_T += GetFrameTime();
             if(tiempoframe_T >= duracionframe_T && frameactual_T < (int)frames_T.size() - 1){
@@ -345,7 +345,6 @@ TablaPuertas tablaPuertas;
 Pinchos trampaPinchos(vector<Texture2D>{});
 Acido trampaAcido(vector<Texture2D>{});
 Mimic trampaMimic(vector<Texture2D>{});
-vector<Trampas*> trampas = { &trampaPinchos, &trampaAcido, &trampaMimic };
     // Enigmas
 bool mostrandoEnigma = false;
 bool conversacionActiva = false;
@@ -1073,21 +1072,18 @@ void MapasJuego() {
     // ========= ENIGMAS ==========
     //Mapa 0 - Enigma
     //listaMapas[0].puertaAbierta = false;
-    /*     listaMapas[0].enigma = {
-        true, false, {4, 3},
-        "Tengo agujas pero no coso, tengo numeros pero no cuento. ¿Que soy?",
-        {"1) Un reloj", "2) Un cactus", "3) Una brujula"},
-        0, // Respuesta correcta: 0 ("1) Un reloj")
-        0, {0,4}
-    };
     //Mapa 1 - Enigma
     listaMapas[1].enigma = {
         true, false, {9, 2},
-        "Cuanto mas quitas, mas grande me vuelvo. ¿Que soy?",
-        {"1) Una deuda", "2) Un agujero", "3) El silencio"},
-        1, // Respuesta correcta: 1 ("2) Un agujero")
+        "En un comedor abandonado hay cuatro personas \n"
+        "alrededor de la mesa. Una de ellas enveneno al dueño \n"
+        "de la mansion.\n"
+        "<<DE LOS CUATRO, SOLO UNO DICE LA VERDAD>>\n"
+        "Quien asesino al dueño?\n",
+        {"1) Persona A", "2) Persona B", "3) Persona C", "4) Persona D"},
+        2, // Respuesta correcta: 2
         1, {19,2}
-    }; */
+    }; 
 
 
     
@@ -1523,6 +1519,7 @@ void manejarEnigma() {
         if (IsKeyPressed(KEY_ONE) || IsKeyPressed(KEY_KP_1)) eleccion = 0;
         if (IsKeyPressed(KEY_TWO) || IsKeyPressed(KEY_KP_2)) eleccion = 1;
         if (IsKeyPressed(KEY_THREE) || IsKeyPressed(KEY_KP_3)) eleccion = 2;
+        if (IsKeyPressed(KEY_FOUR) || IsKeyPressed(KEY_KP_4)) eleccion = 3;
         if (IsKeyPressed(KEY_Q)) mostrandoEnigma = false;
 
         if (eleccion != -1) {
@@ -1557,20 +1554,20 @@ void dibujarUIEnigma() {
 
     if (mostrandoEnigma) {
         Enigma& e = listaMapas[mapaActual].enigma;
-        int anchoCaja = 760, altoCaja = 300;
+        int anchoCaja = 760, altoCaja = 400;
         int x = (GetScreenWidth() - anchoCaja) / 2;
         int y = (GetScreenHeight() - altoCaja) / 2;
 
-        DrawRectangle(x, y, anchoCaja, altoCaja, Fade(DARKBLUE, 0.95f));
+        DrawRectangle(x, y, anchoCaja, altoCaja, Fade(BLACK, 0.95f));
         DrawRectangleLinesEx({(float)x, (float)y, (float)anchoCaja, (float)altoCaja}, 3, GOLD);
 
         DrawText("ENIGMA DE LA SALA", x + 20, y + 20, 24, GOLD);
         DrawText(e.pregunta.c_str(), x + 20, y + 65, 20, WHITE);
 
-        for (int i = 0; i < 3; i++) {
-            DrawText(e.opciones[i].c_str(), x + 40, y + 125 + (i * 35), 22, LIGHTGRAY);
+        for (int i = 0; i < 4; i++) {
+            DrawText(e.opciones[i].c_str(), x + 40, y + 190 + (i * 35), 22, LIGHTGRAY);
         }
-        DrawText("Presiona [1], [2] o [3] para responder  |  [Q] para salir", x + 20, y + 255, 16, GRAY);
+        DrawText("Presiona [1], [2], [3] o [4] para responder  |  [Q] para salir", x + 20, y + 370, 16, GRAY);
     }
 }
 
@@ -2060,14 +2057,7 @@ void recogerObjetos(){
             if(IsKeyPressed(KEY_E)){
                 obj.recogido = true;
                 InventarioDentro.push_back(obj.objeto);
-                MensajeLlave("Has encontrado: " + obj.objeto.nombre, RED);
-            }
-
-            if(IsKeyPressed(KEY_E)){
-                obj.recogido =true;
-                InventarioDentro.push_back(obj.objeto);
-                MensajeLlave("Has encontrado: " + obj.objeto.nombre, RAYWHITE);
-                break;
+                MensajeLlave("Has encontrado: " + obj.objeto.nombre, GOLD);
             }
         }
     }
@@ -2900,105 +2890,95 @@ void GameOver(){
 }
 
 void guardarPartida() {
-    if (jugador.vida <= 0) return;   // no guardar si estas muerto
-    if (personajeSeleccionado == 0) return; 
+    if (jugador.vida <= 0) return;           // no guardar si estas muerto
 
-    DatosGuardado d;
-    d.version = versionGuardado;
-    d.personaje = personajeSeleccionado;
-    d.vida = jugador.vida;
-    d.mapa = mapaActual;
-    d.x = jugadorPos.x;
-    d.y = jugadorPos.y;
-    d.direccion = (int)direccionJugador;
-
-    for (int i = 0; i < numSalas; i++) {
-        d.enigmaResuelto[i] = 0;
-        d.visitada[i] = 0;
-        if (i < (int)listaMapas.size()) {
-            if (listaMapas[i].enigma.resuelto) d.enigmaResuelto[i] = 1;
-            if (listaMapas[i].visitada) d.visitada[i] = 1;
-        }
-    }
-
-    for(int i = 0; i < 4; i++){
-        if(i < (int)objetosMapa.size()){
-            d.llaves[i] = objetosMapa[i].recogido ? 1 : 0;
-        }
-    }
-
-    ofstream archivo(archivoGuardado, ios::binary);
+    ofstream archivo(archivoGuardado);
     if (!archivo) return;
-    archivo.write((char*)&d, sizeof(d));
+
+    //Datos Personaje
+    archivo << versionGuardado << " "
+            << personajeSeleccionado << " "
+            << jugador.vida << " "
+            << mapaActual << " "
+            << jugadorPos.x << " "
+            << jugadorPos.y << " "
+            << (int)direccionJugador << endl;
+
+    //Sala visitada y Enigma resuelto
+    for (int i = 0; i < numSalas; i++) {
+        archivo << listaMapas[i].visitada << " "
+                << listaMapas[i].enigma.resuelto << " ";
+    }
+    archivo << endl;
+
+    //Llaves
+    for (int i = 0; i < 4; i++) {
+        archivo << objetosMapa[i].recogido << " ";
+    }
+    archivo << endl;
+
+    archivo.close();
 }
 
 bool cargarPartida() {
-    ifstream archivo(archivoGuardado, ios::binary);
+    ifstream archivo(archivoGuardado);
     if (!archivo) return false;
-    
-    DatosGuardado d{};
-    archivo.read((char*)&d, sizeof(d));
-    if (archivo.gcount() != (streamsize)sizeof(d)) return false;   // archivo incompleto
-    if (d.version != versionGuardado) return false;
-    if (d.personaje < 1 || d.personaje > 2) return false;
 
-    // Validar antes de aplicar nada
-    if (d.mapa < 0 || d.mapa >= (int)listaMapas.size()) return false;
-    Tamano t = obtenerTamano(listaMapas[d.mapa]);
-    if (d.x < 0 || d.x >= t.columnas || d.y < 0 || d.y >= t.filas) return false;
-    if (d.vida <= 0 || d.vida > jugador.vidaMax) return false;
-    if (d.direccion < 0 || d.direccion > 4) return false;
-    for(int i = 0; i< 4; i++){
-        d.llaves[i]=0;
-        if(i < (int)objetosMapa.size()){
-            d.llaves[i]=objetosMapa[i].recogido ? 1 : 0;
-        }
+    int version, personaje, mapa, x, y, direccion;
+    float vida;
+    int visitada[numSalas];
+    int resuelto[numSalas];
+    int llaves[4];
+
+    //Datos Personaje
+    archivo >> version >> personaje >> vida >> mapa >> x >> y >> direccion;
+
+    //Sala visitada y Enigma resuelto
+    for (int i = 0; i < numSalas; i++) {
+        archivo >> visitada[i] >> resuelto[i];
+    }
+
+    //Llaves inventario
+    for (int i = 0; i < 4; i++) {
+        archivo >> llaves[i];
     }
 
     // Aplicar
-    jugador.vida = d.vida;
-    mapaActual = d.mapa;
-    jugadorPos = {d.x, d.y};
+    jugador.vida = vida;
+    mapaActual = mapa;
+    jugadorPos = {x, y};
     jugadorPixeles = celdaAPixeles(jugadorPos);
-    direccionJugador = (Direccion)d.direccion;
-    personajeSeleccionado = d.personaje;
-    TexturasJugadores(d.personaje);
-    InicializarNPCs(d.personaje);
+    direccionJugador = (Direccion)direccion;
+    personajeSeleccionado = personaje;
+    TexturasJugadores(personaje);
+    InicializarNPCs(personaje);
     jugadorMoviendose = false;
     mostrandoEnigma = false;
     invulnerable = 0.0f;
-    salaAnterior = -1;   // para que muestre el nombre de la sala
-    listaMapas[mapaActual].visitada = true;
+    salaAnterior = -1;
 
-    for(int i = 0; i < numSalas; i++){
-        listaMapas[i].visitada =
-            d.visitada[i] == 1;
+    for (int i = 0; i < numSalas; i++) {
+        listaMapas[i].visitada = (visitada[i] == 1);
+        listaMapas[i].enigma.resuelto = (resuelto[i] == 1);
 
-        listaMapas[i].enigma.resuelto =
-            d.enigmaResuelto[i] == 1;
-
-        if(listaMapas[i].enigma.existe && listaMapas[i].enigma.resuelto){
+        if (listaMapas[i].enigma.existe && listaMapas[i].enigma.resuelto) {
             Enigma& en = listaMapas[i].enigma;
             desbloquearPuerta(en.salaPuerta, en.puertaAbre);
         }
     }
-
     listaMapas[mapaActual].visitada = true;
+
     InventarioDentro.clear();
     InicializarObjetos();
-
-    for(int i = 0; i < 4; i++)
-    {
-        if(d.llaves[i] == 1){
+    for (int i = 0; i < 4; i++) {
+        if (llaves[i] == 1) {
             objetosMapa[i].recogido = true;
-
-            InventarioDentro.push_back(
-                objetosMapa[i].objeto
-            );
+            InventarioDentro.push_back(objetosMapa[i].objeto);
         }
     }
     return true;
 }
+
 
 void ReproducirVideo(const char* carpeta, int total, float fps) {
     Texture2D tex = {0};
