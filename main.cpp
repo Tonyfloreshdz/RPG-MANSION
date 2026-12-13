@@ -370,7 +370,9 @@ NPC* npcCercano = nullptr;
 int lineaDialogo = 0;
 vector<CodexNotas> codex = {
     {"INTRODUCCIÓN", "assets/codex/prueba.txt", true},
-    {"NOTA 1", "assets/codex/nota1.txt", false}
+    {"MECANICAS 1/3", "assets/codex/nota1.txt", true},
+    {"MECANICAS 2/3", "assets/codex/nota2.txt", true},
+    {"MECANICAS 3/3", "assets/codex/nota3.txt", true}
 };
 
 vector<NotasTxt> notas = {
@@ -1867,7 +1869,7 @@ void Codex(Rectangle dstDiario){
     DrawTexturePro(texturaFlechaDiario, FlechaDer, BDer, {0.0f,0.0f}, 0.0f, WHITE);
     //DrawRectangleRec(BIzq, RED);
     //DrawRectangleRec(BDer, RED);
-    DrawTextEx(fuenteNotas, textoC.c_str(), {(float)(dstDiario.x + 120), (float)(dstDiario.y + 300)}, 30, 1, BLACK);
+    DrawTextEx(fuenteNotas, textoC.c_str(), {(float)(dstDiario.x + 120), (float)(dstDiario.y + 250)}, 30, 1, BLACK);
 
     if(CheckCollisionPointRec(GetMousePosition(), BIzq)){
 

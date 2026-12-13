@@ -1,1 +1,25 @@
-webi wabo
+MOVIMIENTO
+
+Utiliza las teclas W, A, S y D para desplazarte
+por las habitaciones y pasillos de la mansión.
+
+Mantén presionada la tecla SHIFT para correr 
+y desplazarte más rápidamente.
+
+EXPLORACIÓN
+
+Recorre las distintas áreas de la mansión 
+en busca de pistas que te ayuden a encontrar 
+a tus amigos.
+
+Algunos caminos estarán bloqueados y 
+necesitarás encontrar una forma de abrirlos.
+
+LLAVES Y PUERTAS
+
+Existen cuatro llaves especiales: 
+corazón, diamante, trébol y pica.
+
+Busca las llaves escondidas por la mansión
+y acércate a las puertas correspondientes
+para utilizarlas.
