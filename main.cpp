@@ -613,10 +613,10 @@ int main() {
     Capasjuego();
     inicializarPuertasLlaves();
     InicializarObjetos();
-    inicializarNotas();
+    /*inicializarNotas();
     for(size_t i = 1; i<notas.size(); i++){
         notas[i].desbloqueado = false;
-    }
+    }*/
 
     listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
@@ -1263,7 +1263,7 @@ void revisarPuerta() {
     }else if(mapaActual == 6){
         habitacionesAbiertas[2] = true;
     }else if(mapaActual == 9){
-        habitacionesAbiertas[9] = true;
+        habitacionesAbiertas[3] = true;
     }
 
     if(ValidarFinalBueno){
@@ -2206,17 +2206,52 @@ void Inventario(Rectangle dstDiario){
     }
 } 
 
-void inicializarNotas(){
+/*void inicializarNotas(){
     notasmapa.clear();
     notasmapa.push_back({1,4,{4,1}, false});
     notasmapa.push_back({2,5,{3,1}, false});
     notasmapa.push_back({3,6,{4,1}, false});
-}
+}*/
 
 void Notas(Rectangle dstDiario){
 
     DrawTextEx(fuenteDiario, "NOTAS", {dstDiario.x + 350.0f, dstDiario.y + 70.0f}, 100.0f, 1.0f, Color{65, 54, 39, 255});
+    DrawTextEx(fuenteNotas, notas[paginaNotas].titulo.c_str(), {dstDiario.x + 100, dstDiario.y + 200}, 40, 1.0f, BROWN);
+    string textoN = LeerNota(notas[paginaNotas].texto);
+    Rectangle FlechaIzq = {0.0f, 0.0f, (float)texturaFlechaDiario.width, (float)texturaFlechaDiario.height};
+    Rectangle BIzq = {dstDiario.x + 10, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
+    Rectangle FlechaDer = {0.0f, 0.0f, -(float)texturaFlechaDiario.width, (float)texturaFlechaDiario.height};
+    Rectangle BDer = {dstDiario.x + dstDiario.width - 90, dstDiario.y + dstDiario.height * 0.5f - 40, 80, 80};
+    DrawTexturePro(texturaFlechaDiario, FlechaIzq, BIzq, {0.0f,0.0f}, 0.0f, WHITE);
+    DrawTexturePro(texturaFlechaDiario, FlechaDer, BDer, {0.0f,0.0f}, 0.0f, WHITE);
+    //DrawRectangleRec(BIzq, RED);
+    //DrawRectangleRec(BDer, RED);
+    DrawTextEx(fuenteNotas, textoN.c_str(), {(float)(dstDiario.x + 120), (float)(dstDiario.y + 250)}, 30, 1, BLACK);
 
+    if(CheckCollisionPointRec(GetMousePosition(), BIzq)){
+
+        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            if(paginaNotas > 0){
+                PlaySound(sonidoPagina);
+                paginaNotas--;
+            }
+        }
+    }
+
+    if(CheckCollisionPointRec(GetMousePosition(), BDer)){
+
+        if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+            if(paginaNotas < notas.size() - 1){
+                if(notas[paginaNotas + 1].desbloqueado){
+                    PlaySound(sonidoPagina);
+                    paginaNotas++;
+                }
+            }
+        }
+    }
+
+    string paginaTexto = to_string(paginaNotas + 1) + "/" + to_string(notas.size());
+    DrawText(paginaTexto.c_str(), (int)dstDiario.x + dstDiario.width - 150, (int)dstDiario.y + dstDiario.height - 50, 25, BLACK);
 }
 
 Rectangle DistDiario(float& animentrada, float& fo){
@@ -2390,7 +2425,7 @@ void animacionDiario(
     }
 }
 
-void dibujarMisiones(){
+/*void dibujarMisiones(){
     int encontrados= 0;
     for(int i = 0; i<4; i++){
         if(habitacionesAbiertas[i]){
@@ -2402,7 +2437,7 @@ void dibujarMisiones(){
     float y = 150.0f;
     float ancho = 420.0f;
     float alto = 145.0f;
-}
+}*/
 
 void Diario(float& animentrada){
 
