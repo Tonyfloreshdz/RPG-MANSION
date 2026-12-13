@@ -378,10 +378,10 @@ vector<CodexNotas> codex = {
 };
 
 vector<NotasTxt> notas = {
-    {"NOTAS DE HENRY", "assets/notas/henry.txt", false},
-    {"NOTAS DE FATIMA", "assets/notas/fatima.txt", false},
-    {"NOTAS DE MARK", "assets/notas/mark.txt", false},
-    {"NOTAS DE DUSHYA", "assets/notas/dushya.txt", false}
+    {"NOTAS DE HENRY", "assets/notas/henry.txt", true},
+    {"NOTAS DE FATIMA", "assets/notas/fatima.txt", true},
+    {"NOTAS DE MARK", "assets/notas/mark.txt", true},
+    {"NOTAS DE DUSHYA", "assets/notas/dushya.txt", true}
 };
 
 vector<notaMapa> notasmapa;
@@ -1920,29 +1920,25 @@ void InicializarNPCs(int personajeSeleccionado){
     npc1.mapa = 4;
     npc1.raizDialogo = crearNodo(
         "NPC",
-        "Hola",
-        "[1]",
-        "[2]"
+        "¿Cemo llegaste hasta ace?. Es peligroso, deberias irte",
+        "[1] Vine a sacarlos",
+        "[2] ¿Y los demes?"
     );
     npc1.raizDialogo->izquierdo = crearNodo(
-        "PROTA: ",
-        "Eligo la 1"
+        "NPC",
+        "Entonces ve con cuidado"
     );
     npc1.raizDialogo->derech = crearNodo(
-        "PROTA: ",
-        "Eligo la 2"
+        "NPC",
+        "Deben estar en las otras habitaciones. A veces escucho sus murmullos"
     );
     npc1.raizDialogo->izquierdo->izquierdo = crearNodo(
-        "NPC",
-        "Felicidades. Ganaste un rotoplas :v"
-    );
-    npc1.raizDialogo->izquierdo->izquierdo->izquierdo = crearNodo(
         "PROTA: ",
-        "Gracias..."
+        "Volvere"
     );
     npc1.raizDialogo->derech->derech = crearNodo(
-        "NPC",
-        "No ganaste nada :v"
+        "PROTA: ",
+        "Ire a buscarlos"
     );
     npcs.push_back(npc1);
 
@@ -1954,63 +1950,53 @@ void InicializarNPCs(int personajeSeleccionado){
     npc2.mapa = 5;
     npc2.raizDialogo = crearNodo(
         "NPC",
-        "Hola",
-        "[1]",
-        "[2]"
+        "¿Como es que no te han atrapado?. Bueno, no importa. Debemos irnos",
+        "[1] Primero reunire a los demas",
+        "[2] (seguir)"
     );
     npc2.raizDialogo->izquierdo = crearNodo(
-        "PROTA: ",
-        "Eligo la 1"
+        "NPC",
+        "Ten cuidado. Es facil perderse aqui",
+        "[1] Entiendo",
+        "[2] No es problema para mi Bv"
     );
     npc2.raizDialogo->derech = crearNodo(
-        "PROTA: ",
-        "Eligo la 2"
+        "NPC",
+        "Ve con cuidado"
     );
     npc2.raizDialogo->izquierdo->izquierdo = crearNodo(
         "NPC",
-        "Felicidades. Ganaste un rotoplas :v"
+        "Ve con cuidado"
     );
-    npc2.raizDialogo->izquierdo->izquierdo->izquierdo = crearNodo(
-        "PROTA: ",
-        "Gracias..."
-    );
-    npc2.raizDialogo->derech->derech = crearNodo(
+    npc2.raizDialogo->izquierdo->derech = crearNodo(
         "NPC",
-        "No ganaste nada :v"
+        "Admiro tu seguridad"
     );
     npcs.push_back(npc2);
 
     NPC npc3;
-    npc3.nombre = "Fátima";
+    npc3.nombre = "Fatima";
     npc3.sprite = LoadTexture("assets/images/Game/npc/npc2.png");
     npc3.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
     npc3.posicion = {1,3};
     npc3.mapa = 6;
     npc3.raizDialogo = crearNodo(
         "NPC",
-        "Hola",
-        "[1]",
-        "[2]"
+        "En serio eres tu!",
+        "[1] Si, lo soy Bv",
+        "[2] Hay que salir de aqui"
     );
     npc3.raizDialogo->izquierdo = crearNodo(
-        "PROTA: ",
-        "Eligo la 1"
-    );
-    npc3.raizDialogo->derech = crearNodo(
-        "PROTA: ",
-        "Eligo la 2"
+        "NPC",
+        "No hay duda de ello"
     );
     npc3.raizDialogo->izquierdo->izquierdo = crearNodo(
         "NPC",
-        "Felicidades. Ganaste un rotoplas :v"
+        "Me alegra que estes bien"
     );
-    npc3.raizDialogo->izquierdo->izquierdo->izquierdo = crearNodo(
-        "PROTA: ",
-        "Gracias..."
-    );
-    npc3.raizDialogo->derech->derech = crearNodo(
+    npc3.raizDialogo->derech = crearNodo(
         "NPC",
-        "No ganaste nada :v"
+        "Andando. ¿Ya liberaste al resto?"
     );
     npcs.push_back(npc3);
 
@@ -2022,29 +2008,17 @@ void InicializarNPCs(int personajeSeleccionado){
     npc4.mapa = 9;
     npc4.raizDialogo = crearNodo(
         "NPC",
-        "Hola",
-        "[1]",
-        "[2]"
+        "...",
+        "[1]...",
+        "[2]...?"
     );
     npc4.raizDialogo->izquierdo = crearNodo(
         "PROTA: ",
-        "Eligo la 1"
+        "(Supongo que me seguirá en silencio)"
     );
     npc4.raizDialogo->derech = crearNodo(
         "PROTA: ",
-        "Eligo la 2"
-    );
-    npc4.raizDialogo->izquierdo->izquierdo = crearNodo(
-        "NPC",
-        "Felicidades. Ganaste un rotoplas :v"
-    );
-    npc4.raizDialogo->izquierdo->izquierdo->izquierdo = crearNodo(
-        "PROTA: ",
-        "Gracias..."
-    );
-    npc4.raizDialogo->derech->derech = crearNodo(
-        "NPC",
-        "No ganaste nada :v"
+        ":/"
     );
     npcs.push_back(npc4);
 }
@@ -2524,11 +2498,11 @@ void Dialogos(Texture2D texturaRetrato, const string& nombre, const string& text
     DrawRectangle(cajaX, cajaY, cajaW, cajaH, BLACK);
     DrawRectangleLinesEx({cajaX, cajaY, cajaW, cajaH}, 4, RAYWHITE);
 
-    Rectangle src = {0, 0, (float)retratoMostrar.width, (float)retratoMostrar.height};
+    /*Rectangle src = {0, 0, (float)retratoMostrar.width, (float)retratoMostrar.height};
     Rectangle dst = {cajaX + cajaW - retratoTam - 10, cajaY - retratoTam - 10, retratoTam, retratoTam};
     DrawRectangle(dst.x - 5, dst.y -5, dst.width + 10, dst.height + 10, BLACK);
     DrawRectangleLinesEx({dst.x - 5, dst.y - 5, dst.width + 10, dst.height +10}, 3, RAYWHITE);
-    DrawTexturePro(retratoMostrar, src, dst, {0,0}, 0, WHITE);
+    DrawTexturePro(retratoMostrar, src, dst, {0,0}, 0, WHITE);*/
 
     Rectangle nombreBox= {cajaX +10, cajaY -75, 220, 60};
     DrawRectangleRec(nombreBox, BLACK);
