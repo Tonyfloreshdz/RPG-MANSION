@@ -147,6 +147,17 @@ struct PuertaLlave{
     Texture2D simbolo;
 };
 
+bool habitacionesAbiertas[4] = {
+    false,
+    false,
+    false,
+    false
+};
+
+bool ValidarFinalBueno();
+
+bool finalBueno = false;
+
 vector<PuertaLlave> puertasllaves;
 
 NodoDialogos* crearNodo(string hablante, string texto, string OpcionIZ = "", string OpcionDE = ""){
@@ -1240,6 +1251,21 @@ void revisarPuerta() {
     jugadorPos = p.llegada;
     jugadorPixeles = celdaAPixeles(jugadorPos);
     jugadorMoviendose = false;
+
+    if(mapaActual == 4){
+        habitacionesAbiertas[0] = true;
+    } else if(mapaActual == 5){
+        habitacionesAbiertas[1] = true;
+    }else if(mapaActual == 6){
+        habitacionesAbiertas[2] = true;
+    }else if(mapaActual == 9){
+        habitacionesAbiertas[9] = true;
+    }
+
+    if(ValidarFinalBueno){
+        finalBueno = true;
+        ClearBackground(BLACK);
+    }
     return;
 }
 // Recorre las aristas de la sala y busca la que sale de esa celda
@@ -2584,6 +2610,15 @@ void actualizarDialogos(){
     }
 }
 
+bool ValidarFinalBueno(){
+    for(int i=0; i<4; i++){
+        if(!habitacionesAbiertas[i]){
+            return false;
+        }
+    }
+    return true;
+}
+
     //PANTALLA
 void pantallaCarga(int progreso) {
     ClearBackground(BLACK);
@@ -2833,6 +2868,8 @@ void GameOver(){
     tiempoFeedback = 0.0f;
     pausado = false;
     trampaMimic.Reiniciar_m();
+
+    finalBueno = false;
 }
 
 void guardarPartida() {
