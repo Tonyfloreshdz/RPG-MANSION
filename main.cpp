@@ -186,6 +186,7 @@ struct DatosGuardado {
     int enigmaResuelto[numSalas];
     int visitada[numSalas];
     int personaje; 
+    int objetos;
 };
 
 //========= CLASES ==========
@@ -336,6 +337,10 @@ bool mostrandoEnigma = false;
 bool conversacionActiva = false;
 string mensajeFeedback = "";
 float tiempoFeedback = 0.0f;
+string mensajellave = "";
+float tiempoMensajeLlave = 0.0f;
+Color colorMensaje = WHITE;
+void MensajeLlave(const string& texto, Color color);
     //Diario
 int seccionA = 0;
 float animFlecha[4] = {1.0f, 0.0f, 0.0f, 0.0f};
@@ -379,8 +384,6 @@ bool eligiendoRespuesta = false;
 
 vector<Panel> paneles;
 
-
-
 //========= PROTOTIPOS ==========
     // Utilidades
 bool mismaPosicion(Pos a, Pos b);
@@ -414,6 +417,8 @@ bool jugadorCercaDeEnigma();
 void manejarEnigma();
 void dibujarUIEnigma();
     // Dibujo
+void dibujarSimbolos();
+bool validarLlave(const string& nombreLlave);
 void dibujarMapa(const vector<vector<int>>& matriz);
 void dibujarJugador();
 void dibujarObjetos();
@@ -974,9 +979,9 @@ void MapasJuego() {
 
     listaMapas[6].celdas = {
         {5,1,1,8,1,1,4},
-        {5,12,0,16,0,0,4},
         {5,12,0,0,0,0,4},
-        {5,0,0,0,0,0,4},
+        {5,12,0,0,0,0,4},
+        {5,0,0,0,16,0,4},
         {5,1,1,1,1,1,4}
     };
 
@@ -1189,12 +1194,14 @@ bool esTransitable(const Mapa& mapa, Pos posicion) {
         if(puerta.mapa != mapaActual) continue;
         if(mismaPosicion(puerta.posicion, posicion)){
             if(!validarLlave(puerta.llaveN)){
+                if(tiempoMensajeLlave<= 0.0f){
+                    MensajeLlave("Necesitas " + puerta.llaveN + " para abrir esta puerta", RED);
+                }
                 return false;
             }
         }
     }
     return true;
-
 }
 
 void QuitarVida(float cantidad){
@@ -1974,6 +1981,40 @@ void InicializarNPCs(int personajeSeleccionado){
         "No ganaste nada :v"
     );
     npcs.push_back(npc3);
+
+    NPC npc4;
+    npc4.nombre = "Dushya";
+    npc4.sprite = LoadTexture("assets/images/Game/npc/npc2.png");
+    npc4.retrato = LoadTexture("assets/images/Game/npc/retrato.png");
+    npc4.posicion ={4,2};
+    npc4.mapa = 9;
+    npc4.raizDialogo = crearNodo(
+        "NPC",
+        "Hola",
+        "[1]",
+        "[2]"
+    );
+    npc4.raizDialogo->izquierdo = crearNodo(
+        "PROTA: ",
+        "Eligo la 1"
+    );
+    npc4.raizDialogo->derech = crearNodo(
+        "PROTA: ",
+        "Eligo la 2"
+    );
+    npc4.raizDialogo->izquierdo->izquierdo = crearNodo(
+        "NPC",
+        "Felicidades. Ganaste un rotoplas :v"
+    );
+    npc4.raizDialogo->izquierdo->izquierdo->izquierdo = crearNodo(
+        "PROTA: ",
+        "Gracias..."
+    );
+    npc4.raizDialogo->derech->derech = crearNodo(
+        "NPC",
+        "No ganaste nada :v"
+    );
+    npcs.push_back(npc4);
 }
 
 vector<items>InventarioFuera;
@@ -1997,6 +2038,10 @@ void dibujarObjetos(){
 
 void recogerObjetos(){
     
+    if(conversacionActiva || diarioAbierto || panelAbierto() || mostrandoEnigma ||){
+        return;
+    }
+
     for(auto& obj : objetosMapa){
         if(obj.recogido) continue;
         if(obj.mapa != mapaActual)continue;
@@ -2009,6 +2054,13 @@ void recogerObjetos(){
             if(IsKeyPressed(KEY_E)){
                 obj.recogido = true;
                 InventarioDentro.push_back(obj.objeto);
+                MensajeLlave("Has encontrado: " + obj.objeto.nombre, RED);
+            }
+
+            if(IsKeyPressed(KEY_E)){
+                obj.recogido =true;
+                InventarioDentro.push_back(obj.objeto);
+                MensajeLlave("Has encontrado: " + obj.objeto.nombre, RAYWHITE);
                 break;
             }
         }
@@ -2016,6 +2068,7 @@ void recogerObjetos(){
 }
 
 void InicializarObjetos(){
+    objetosMapa.clear();
     objetosMapa.push_back({llaveC, 7, {5,5}, false});
     objetosMapa.push_back({llaveD, 2, {6,3}, false});
     objetosMapa.push_back({llaveT, 3, {6,3}, false});
@@ -2029,6 +2082,27 @@ void inicializarPuertasLlaves(){
     puertasllaves.push_back({3, {4,6}, llaveT.nombre, simboloTrebol});
     puertasllaves.push_back({3, {12,6}, llaveP.nombre, simboloPica});
 
+}
+
+void MensajeLlave(const string& texto, Color color){
+    mensajellave = texto;
+    tiempoMensajeLlave = 3.0f;
+    colorMensaje = color;
+    if(tiempoMensajeLlave <= 0.0f) return;
+    tiempoMensajeLlave -= GetFrameTime();
+    if(tiempoMensajeLlave < 0.0f){
+        tiempoMensajeLlave = 0.0f;
+    }
+
+    float ancho = 400.0f;
+    float alto = 65.0f;
+    float x = (GetScreenWidth() - ancho / 2.0f);
+    float y = GetScreenHeight() - 350.0f;
+    DrawRectangle((int)x, (int)y, (int)ancho, (int)alto, Fade(BLACK, 0.85f));
+    DrawRectangleLinesEx({x,y,ancho,alto}, 3, colorMensaje);
+    int tamTexto = 24;
+    int anchoTexto = MeasureText(mensajellave.c_str(),tamTexto);
+    DrawText(mensajellave.c_str(),(int)(x+(ancho-anchoTexto)/2), (int)(y + 20), tamTexto, colorMensaje);
 }
 
 void dibujarSimbolos(){
@@ -2719,16 +2793,21 @@ void mapa() {
     dibujarUIEnigma();
     dibujarUIMimic();
     dibujarUIPaneles();
+    MensajeLlave();
     conversacion();
 }
 
 void GameOver(){
     jugador.vida = jugador.vidaMax;
     invulnerable = 0.0f;
+    mensajellave = "";
+    tiempoMensajeLlave = 0.0f;
 
     MapasJuego();           
     Capasjuego();           // recrea las capas (si no, se pierden)
     inicializarPuertasLlaves();
+    InventarioDentro.clear();
+    InicializarObjetos();
     mapaActual = 0;
     listaMapas[0].visitada = true;
     salaAnterior = -1;      // para que vuelva a mostrar el nombre de la sala
@@ -2747,7 +2826,6 @@ void GameOver(){
     pausado = false;
     trampaMimic.Reiniciar_m();
 }
-
 
 void guardarPartida() {
     if (jugador.vida <= 0) return;   // no guardar si estas muerto
