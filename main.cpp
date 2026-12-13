@@ -162,6 +162,13 @@ struct NotasTxt{
     bool desbloqueado;
 };
 
+struct notaMapa{
+    int idNota;
+    int mapa;
+    Pos posicion;
+    bool recogido = false;
+};
+
 struct DatosGuardado {
     int version;
     float vida;
@@ -172,8 +179,6 @@ struct DatosGuardado {
     int visitada[numSalas];
     int personaje; 
 };
-
-
 
 //========= CLASES ==========
     // Trampas (clase base)
@@ -339,11 +344,17 @@ NPC* npcCercano = nullptr;
 int lineaDialogo = 0;
 vector<CodexNotas> codex = {
     {"INTRODUCCIÓN", "assets/codex/prueba.txt", true},
-    {"NOTA 1", "assets/codex/nota1.txt", true}
+    {"NOTA 1", "assets/codex/nota1.txt", false}
 };
+
 vector<NotasTxt> notas = {
-    {"INTRODUCCIÓN", "assets/codex/preuba.txt", true}
+    {"NOTAS DE HENRY", "assets/notas/henry.txt", false},
+    {"NOTAS DE FATIMA", "assets/notas/fatima.txt"}, false},
+    {"NOTAS DE MARK", "assets/notas/mark.txt", false}
 };
+
+vector<notaMapa> notasmapa;
+
 vector<Texture2D> FondosMenu {};
 float opacidadFondo = 0.0f;
 bool cambiandoFondo = false;
@@ -407,9 +418,9 @@ void dibujarNombreSala();
     // Diario
 string LeerNota(const string& ruta);
 void Codex(Rectangle dstDiario);
-void Personajes(Rectangle dstDiario);
 void Inventario(Rectangle dstDiario);
 void Notas(Rectangle dstDiario);
+void inicializarNotas();
 Rectangle DistDiario(float& animentrada, float& fo);
 void animacionDiario(Texture2D texturaDiario, float& animentrada);
 void Diario(float& animentrada);
@@ -475,6 +486,7 @@ Texture2D texturaFlechaBlanca;
 Texture2D texturaFlechaRoja;
 Texture2D texturaFlechaDiario;
 Texture2D texturaCursor;
+Texture2D texturaNota;
     //Interiores
 Texture2D CamaA;
 Texture2D CamaA_A;
@@ -563,6 +575,10 @@ int main() {
     MapasJuego();
     Capasjuego();
     InicializarObjetos();
+    inicializarNotas();
+    for(size_t i = 1; i<notas.size(); i++){
+        notas[i].desbloqueado = false;
+    }
 
     listaMapas[0].visitada = true;   // primera sala marcada como visitada
     jugadorPixeles = celdaAPixeles(jugadorPos);
@@ -1781,12 +1797,6 @@ void Codex(Rectangle dstDiario){
     DrawText(paginaTexto.c_str(), (int)dstDiario.x + dstDiario.width - 150, (int)dstDiario.y + dstDiario.height - 50, 25, BLACK);
 } 
 
-void Personajes(Rectangle dstDiario){
-
-    DrawTextEx(fuenteDiario, "PERSONAJES", {dstDiario.x + 180.0f, dstDiario.y + 70.0f}, 100.0f, 1.0f, Color{65, 54, 39, 255});
-
-}
-
 void InicializarNPCs(int personajeSeleccionado){
 
     for(auto& npc : npcs){
@@ -2018,6 +2028,13 @@ void Inventario(Rectangle dstDiario){
     }
 } 
 
+void inicializarNotas(){
+    notasmapa.clear();
+    notasmapa.push_back({1,4,{4,1}, false});
+    notasmapa.push_back({2,5,{3,1}, false});
+    notasmapa.push_back({3,6,{4,1}, false});
+}
+
 void Notas(Rectangle dstDiario){
 
     DrawTextEx(fuenteDiario, "NOTAS", {dstDiario.x + 350.0f, dstDiario.y + 70.0f}, 100.0f, 1.0f, Color{65, 54, 39, 255});
@@ -2070,8 +2087,8 @@ void animacionDiario(
 
     float anchoPantalla = (float)GetScreenWidth();
     Vector2 mousepos = GetMousePosition();
-    const char* etiquetas[4] = {"Codex", "Personajes", "Inventario", "Notas"};
-    float altoFlecha = 150.0f;
+    const char* etiquetas[3] = {"Codex", "Inventario", "Notas"};
+    float altoFlecha = 160.0f;
     float anchoFlecha = altoFlecha * ((float)texturaFlechaBlanca.width / (float)texturaFlechaBlanca.height);
     float separacion= 15.0f;
     float baseY = 45.0f;
@@ -2183,16 +2200,12 @@ void animacionDiario(
         case 0:
             Codex(dstDiario);
             break;
-        
-        case 1:
-            Personajes(dstDiario);
-            break;
 
-        case 2:
+        case 1:
             Inventario(dstDiario);
             break;
 
-        case 3:
+        case 2:
             Notas(dstDiario);
             break;
 
