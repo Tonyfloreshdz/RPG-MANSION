@@ -22,8 +22,8 @@ const int tamanoCelda = 80; // 80x80 pix
 const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
 string archivoGuardado = "guardado.txt";
-const int numSalas = 8;
-const int versionGuardado = 2;
+const int numSalas = 9;
+const int versionGuardado = 3;
 
 
 //========= ENUMS ==========
@@ -854,8 +854,8 @@ void MapasJuego() {
     listaMapas.clear();   // reinicia para el game over
     grafo.clear();        // reinicia las puertas para el game over
     for (int i = 0; i < 10; i++) tablaPuertas.cubetas[i].clear();
-    listaMapas.resize(8);
-    grafo.resize(8);      // nodo por sala
+    listaMapas.resize(9);
+    grafo.resize(9);      // nodo por sala
     paneles.clear();
 
     // ======== NOMBRES MAPAS ==========
@@ -867,6 +867,7 @@ void MapasJuego() {
     listaMapas[5].nombre = "Habitacion de";
     listaMapas[6].nombre = "Habitacion de";
     listaMapas[7].nombre = "El Laberinto";
+    listaMapas[8].nombre = "Camara del dolor";
 
     // ====== NUMERO TRAMPA ===========
         //  6 ENIGMA
@@ -901,7 +902,7 @@ void MapasJuego() {
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
-        {11,0,0,0,0,0,0,0,0,0,4},
+        {11,0,0,0,0,0,0,0,0,0,13},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
@@ -987,6 +988,22 @@ void MapasJuego() {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
 
+    listaMapas[8].celdas = {
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {11,0,14,14,0,14,0,14,0,14,0,0,0,0,0,14,0,0,0,0,0,0,0,14,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,4},
+        {5,0,15,0,0,0,14,14,0,0,0,0,14,0,0,14,14,0,14,0,0,0,0,0,4},
+        {5,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,0,14,0,0,14,14,0,14,0,14,0,14,0,0,0,15,0,0,0,0,0,14,0,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,4},
+        {5,0,14,0,14,0,14,0,0,14,14,0,14,14,0,0,14,0,0,0,0,0,15,0,4},
+        {5,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,0,0,0,0,14,0,14,14,0,14,0,14,0,14,0,0,14,0,0,14,0,0,15,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,4},
+        {11,0,14,0,14,0,14,14,0,14,0,0,0,0,15,0,0,14,0,0,0,0,0,14,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
+    };
 
     // ========= ENIGMAS ==========
     //Mapa 0 - Enigma
@@ -1031,11 +1048,15 @@ void MapasJuego() {
     //laberinto
     puerta(3, {0, 3},   7, {38, 19});   // sala 3 (puerta izquierda) -> entras al laberinto
     puerta(7, {39, 19}, 3, {1, 3});     // laberinto -> vuelves a la sala 3, junto a su puerta izquierda
-
+    //camara del dolor
+    puerta(2, {10, 4}, 8, {1, 1});     // Biblioteca -> Camara
+    puerta(8, {0, 1},  2, {9, 4});     // Camara -> Biblioteca
+    puerta(8, {0, 11}, 3, {1, 3});     // Salida -> Salon Principal
 
 
     // ========= PUERTAS BLOQUEADAS ==============
     bloquearPuerta(0, {0,4});
+        bloquearPuerta(8, {0, 11});
 
     // ========== PANELES ===============
     paneles.push_back(Panel(0, {0,4}, "1234", 0, {0,4}));
