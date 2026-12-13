@@ -23,7 +23,7 @@ const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
 string archivoGuardado = "guardado.txt";
 const int numSalas = 10;
-const int versionGuardado = 4;
+const int versionGuardado = 5;
 
 //========= ENUMS ==========
     // OPCIONES
@@ -186,7 +186,7 @@ struct DatosGuardado {
     int enigmaResuelto[numSalas];
     int visitada[numSalas];
     int personaje; 
-    int objetos;
+    int llaves[4];
 };
 
 //========= CLASES ==========
@@ -341,6 +341,7 @@ string mensajellave = "";
 float tiempoMensajeLlave = 0.0f;
 Color colorMensaje = WHITE;
 void MensajeLlave(const string& texto, Color color);
+void dibujarMensajeLlave();
     //Diario
 int seccionA = 0;
 float animFlecha[4] = {1.0f, 0.0f, 0.0f, 0.0f};
@@ -2038,7 +2039,7 @@ void dibujarObjetos(){
 
 void recogerObjetos(){
     
-    if(conversacionActiva || diarioAbierto || panelAbierto() || mostrandoEnigma ||){
+    if(conversacionActiva || diarioAbierto || panelAbierto() || mostrandoEnigma){
         return;
     }
 
@@ -2070,8 +2071,8 @@ void recogerObjetos(){
 void InicializarObjetos(){
     objetosMapa.clear();
     objetosMapa.push_back({llaveC, 7, {5,5}, false});
-    objetosMapa.push_back({llaveD, 2, {6,3}, false});
-    objetosMapa.push_back({llaveT, 3, {6,3}, false});
+    objetosMapa.push_back({llaveD, 8, {6,3}, false});
+    objetosMapa.push_back({llaveT, 8, {10,3}, false});
     objetosMapa.push_back({llaveP, 7, {35,11}, false});
 }
 
@@ -2088,21 +2089,6 @@ void MensajeLlave(const string& texto, Color color){
     mensajellave = texto;
     tiempoMensajeLlave = 3.0f;
     colorMensaje = color;
-    if(tiempoMensajeLlave <= 0.0f) return;
-    tiempoMensajeLlave -= GetFrameTime();
-    if(tiempoMensajeLlave < 0.0f){
-        tiempoMensajeLlave = 0.0f;
-    }
-
-    float ancho = 400.0f;
-    float alto = 65.0f;
-    float x = (GetScreenWidth() - ancho / 2.0f);
-    float y = GetScreenHeight() - 350.0f;
-    DrawRectangle((int)x, (int)y, (int)ancho, (int)alto, Fade(BLACK, 0.85f));
-    DrawRectangleLinesEx({x,y,ancho,alto}, 3, colorMensaje);
-    int tamTexto = 24;
-    int anchoTexto = MeasureText(mensajellave.c_str(),tamTexto);
-    DrawText(mensajellave.c_str(),(int)(x+(ancho-anchoTexto)/2), (int)(y + 20), tamTexto, colorMensaje);
 }
 
 void dibujarSimbolos(){
@@ -2793,7 +2779,7 @@ void mapa() {
     dibujarUIEnigma();
     dibujarUIMimic();
     dibujarUIPaneles();
-    MensajeLlave();
+    DibujarMensajeLlave();
     conversacion();
 }
 
@@ -2849,6 +2835,12 @@ void guardarPartida() {
         }
     }
 
+    for(int i = 0; i < 4; i++){
+        if(i < (int)objetosMapa.size()){
+            d.llaves[i] = objetosMapa[i].recogido ? 1 : 0;
+        }
+    }
+
     ofstream archivo(archivoGuardado, ios::binary);
     if (!archivo) return;
     archivo.write((char*)&d, sizeof(d));
@@ -2870,6 +2862,11 @@ bool cargarPartida() {
     if (d.x < 0 || d.x >= t.columnas || d.y < 0 || d.y >= t.filas) return false;
     if (d.vida <= 0 || d.vida > jugador.vidaMax) return false;
     if (d.direccion < 0 || d.direccion > 4) return false;
+    for(int i = 0; i< 4; i++){
+        if(d.llaves[i] !=0 && d.llaves[i] != 1){
+            return false;
+        }
+    }
 
     // Aplicar
     jugador.vida = d.vida;
@@ -2886,13 +2883,32 @@ bool cargarPartida() {
     salaAnterior = -1;   // para que muestre el nombre de la sala
     listaMapas[mapaActual].visitada = true;
 
-    for (int i = 0; i < numSalas && i < (int)listaMapas.size(); i++) {
-        if (d.enigmaResuelto[i] == 1) {
-            listaMapas[i].enigma.resuelto = true;
+    for(int i = 0; i < numSalas; i++){
+        listaMapas[i].visitada =
+            d.visitada[i] == 1;
+
+        listaMapas[i].enigma.resuelto =
+            d.enigmaResuelto[i] == 1;
+
+        if(listaMapas[i].enigma.existe && listaMapas[i].enigma.resuelto){
             Enigma& en = listaMapas[i].enigma;
             desbloquearPuerta(en.salaPuerta, en.puertaAbre);
         }
-        listaMapas[i].visitada = (d.visitada[i] == 1);
+    }
+
+    listaMapas[mapaActual].visitada = true;
+    InventarioDentro.clear();
+    InicializarObjetos();
+
+    for(int i = 0; i < 4; i++)
+    {
+        if(d.llaves[i] == 1){
+            objetosMapa[i].recogido = true;
+
+            InventarioDentro.push_back(
+                objetosMapa[i].objeto
+            );
+        }
     }
     return true;
 }
