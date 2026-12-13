@@ -36,7 +36,8 @@ enum Pantalla {
     PAUSA,
     GAMEOVER,
     NEWGAME,
-    CONTINUE
+    CONTINUE,
+    FINALBUENO
 };
     // DIRECCIONES DE MOVIMIENTO
 enum Direccion {
@@ -339,7 +340,7 @@ string mensajeFeedback = "";
 float tiempoFeedback = 0.0f;
 string mensajellave = "";
 float tiempoMensajeLlave = 0.0f;
-Color colorMensaje = WHITE;
+Color colorMensaje = RAYWHITE;
 void MensajeLlave(const string& texto, Color color);
 void dibujarMensajeLlave();
     //Diario
@@ -2070,10 +2071,14 @@ void recogerObjetos(){
 
 void InicializarObjetos(){
     objetosMapa.clear();
-    objetosMapa.push_back({llaveC, 7, {5,5}, false});
+    /*objetosMapa.push_back({llaveC, 7, {5,5}, false});
     objetosMapa.push_back({llaveD, 8, {6,3}, false});
     objetosMapa.push_back({llaveT, 8, {10,3}, false});
-    objetosMapa.push_back({llaveP, 7, {35,11}, false});
+    objetosMapa.push_back({llaveP, 7, {35,11}, false});*/
+    objetosMapa.push_back({llaveC, 3, {4,2}, false});
+    objetosMapa.push_back({llaveD, 3, {12,2}, false});
+    objetosMapa.push_back({llaveT, 3, {4,4}, false});
+    objetosMapa.push_back({llaveP, 3, {12,4}, false});
 }
 
 void inicializarPuertasLlaves(){
@@ -2089,6 +2094,24 @@ void MensajeLlave(const string& texto, Color color){
     mensajellave = texto;
     tiempoMensajeLlave = 3.0f;
     colorMensaje = color;
+}
+
+void dibujarMensajeLlave(){
+    if(tiempoMensajeLlave <= 0.0f) return;
+    tiempoMensajeLlave -= GetFrameTime();
+    if(tiempoMensajeLlave < 0.0f){
+        tiempoMensajeLlave = 0.0f;
+    }
+
+    float ancho = 650.0f;
+    float alto = 65.0f;
+    float x = (GetScreenWidth() - ancho) / 2.0f;
+    float y = (GetScreenHeight() - alto)/2.0f;
+    DrawRectangle((int)x, (int)y, (int)ancho, (int)alto, Fade(BLACK, 0.85f));
+    DrawRectangleLinesEx({x,y,ancho,alto}, 3, colorMensaje);
+    int tamTexto = 24;
+    int anchoTexto = MeasureText(mensajellave.c_str(),tamTexto);
+    DrawText(mensajellave.c_str(),(int)(x+(ancho-anchoTexto)/2), (int)(y + 20), tamTexto, colorMensaje);
 }
 
 void dibujarSimbolos(){
@@ -2773,13 +2796,12 @@ void mapa() {
     Vida();   
     dibujarNombreSala();
     validarDiario();
-
     detectarNPC();
     recogerObjetos();
     dibujarUIEnigma();
     dibujarUIMimic();
     dibujarUIPaneles();
-    DibujarMensajeLlave();
+    dibujarMensajeLlave();
     conversacion();
 }
 
@@ -2850,7 +2872,7 @@ bool cargarPartida() {
     ifstream archivo(archivoGuardado, ios::binary);
     if (!archivo) return false;
     
-    DatosGuardado d;
+    DatosGuardado d{};
     archivo.read((char*)&d, sizeof(d));
     if (archivo.gcount() != (streamsize)sizeof(d)) return false;   // archivo incompleto
     if (d.version != versionGuardado) return false;
@@ -2863,8 +2885,9 @@ bool cargarPartida() {
     if (d.vida <= 0 || d.vida > jugador.vidaMax) return false;
     if (d.direccion < 0 || d.direccion > 4) return false;
     for(int i = 0; i< 4; i++){
-        if(d.llaves[i] !=0 && d.llaves[i] != 1){
-            return false;
+        d.llaves[i]=0;
+        if(i < (int)objetosMapa.size()){
+            d.llaves[i]=objetosMapa[i].recogido ? 1 : 0;
         }
     }
 
