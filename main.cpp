@@ -1638,8 +1638,8 @@ void dibujarEscena() {
         dibujarMapa(listaMapas[mapaActual].celdas);   // capa de abajo
         dibujarPanelesMundo();
         dibujarObjetos();
-        dibujarNPCs();
         dibujarMapa(listaMapas[mapaActual].capa2);    // capa de encima
+        dibujarNPCs();
         dibujarJugador();
     EndMode2D();
 }
@@ -1647,11 +1647,11 @@ void dibujarEscena() {
 void dibujarNPCs(){
     for(auto& npc : npcs){
         if(npc.mapa != mapaActual) continue;
-
-        
+        float escala = 1.2f;
+        float ancho = tamanoCelda*escala;
+        float alto = tamanoCelda*escala;
         Rectangle src = {0, 0, (float)npc.sprite.width, (float)npc.sprite.height};
-
-        Rectangle dst ={npc.posicion.x * tamanoCelda, npc.posicion.y * tamanoCelda,(float)tamanoCelda, (float)tamanoCelda};
+        Rectangle dst ={npc.posicion.x * tamanoCelda + (tamanoCelda - ancho)/ 2.0f, npc.posicion.y * tamanoCelda + tamanoCelda - alto,ancho,alto};
 
         DrawTexturePro(npc.sprite,src,dst,{0,0},0,WHITE);
     }
@@ -1804,8 +1804,8 @@ void InicializarNPCs(int personajeSeleccionado){
     npc1.nombre = "Henry";
     npc1.sprite = LoadTexture("assets/images/Game/npc/npc1.png");
     npc1.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
-    npc1.posicion = {3,4};
-    npc1.mapa = 1;
+    npc1.posicion = {1,3};
+    npc1.mapa = 4;
     npc1.raizDialogo = crearNodo(
         "NPC",
         "Hola",
@@ -1836,10 +1836,10 @@ void InicializarNPCs(int personajeSeleccionado){
 
     NPC npc2;
     npc2.nombre = "Mark";
-    npc2.sprite = LoadTexture("assets/images/Game/npc/npc2.png");
+    npc2.sprite = LoadTexture("assets/images/Game/npc/npc3.png");
     npc2.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
-    npc2.posicion = {2,5};
-    npc2.mapa = 3;
+    npc2.posicion = {4,3};
+    npc2.mapa = 5;
     npc2.raizDialogo = crearNodo(
         "NPC",
         "Hola",
@@ -1870,10 +1870,10 @@ void InicializarNPCs(int personajeSeleccionado){
 
     NPC npc3;
     npc3.nombre = "Fátima";
-    npc3.sprite = LoadTexture("assets/images/Game/npc/npc3.png");
+    npc3.sprite = LoadTexture("assets/images/Game/npc/npc2.png");
     npc3.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
-    npc3.posicion = {2,6};
-    npc3.mapa = 0;
+    npc3.posicion = {1,3};
+    npc3.mapa = 6;
     npc3.raizDialogo = crearNodo(
         "NPC",
         "Hola",
@@ -2696,6 +2696,7 @@ bool cargarPartida() {
     direccionJugador = (Direccion)d.direccion;
     personajeSeleccionado = d.personaje;
     TexturasJugadores(d.personaje);
+    InicializarNPCs(d.personaje);
     jugadorMoviendose = false;
     mostrandoEnigma = false;
     invulnerable = 0.0f;
