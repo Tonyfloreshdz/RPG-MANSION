@@ -160,6 +160,8 @@ bool finalBueno = false;
 
 vector<PuertaLlave> puertasllaves;
 
+void dibujarMisiones();
+
 NodoDialogos* crearNodo(string hablante, string texto, string OpcionIZ = "", string OpcionDE = ""){
     NodoDialogos* nuevo = new NodoDialogos;
     nuevo->hablante = hablante;
@@ -2412,6 +2414,20 @@ void animacionDiario(
             break;
 
     }
+}
+
+void dibujarMisiones(){
+    int encontrados= 0;
+    for(int i = 0; i<4; i++){
+        if(habitacionesAbiertas[i]){
+            encontrados++;
+        }
+    }
+
+    float x = 20.0f;
+    float y = 150.0f;
+    float ancho = 420.0f;
+    float alto = 145.0f;
 }
 
 void Diario(float& animentrada){
