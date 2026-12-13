@@ -1804,7 +1804,7 @@ void InicializarNPCs(int personajeSeleccionado){
     npc1.nombre = "Henry";
     npc1.sprite = LoadTexture("assets/images/Game/npc/npc1.png");
     npc1.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
-    npc1.posicion = {3,3};
+    npc1.posicion = {3,4};
     npc1.mapa = 1;
     npc1.raizDialogo = crearNodo(
         "NPC",
@@ -1838,7 +1838,7 @@ void InicializarNPCs(int personajeSeleccionado){
     npc2.nombre = "Mark";
     npc2.sprite = LoadTexture("assets/images/Game/npc/npc2.png");
     npc2.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
-    npc2.posicion = {8,4};
+    npc2.posicion = {2,5};
     npc2.mapa = 3;
     npc2.raizDialogo = crearNodo(
         "NPC",
@@ -1872,7 +1872,7 @@ void InicializarNPCs(int personajeSeleccionado){
     npc3.nombre = "Fátima";
     npc3.sprite = LoadTexture("assets/images/Game/npc/npc3.png");
     npc3.retrato = LoadTexture("assets/images/Game/npc/retratoPrueba.png");
-    npc3.posicion = {5,3};
+    npc3.posicion = {2,6};
     npc3.mapa = 0;
     npc3.raizDialogo = crearNodo(
         "NPC",
@@ -2368,15 +2368,9 @@ void Opciones(){
     string textoMostrar = nodoActual->texto;
     float x = 70.0f;
     float y = GetScreenHeight() - 140.0f;
-    Color opcionTint;
-    if(personajeSeleccionado == 1){
-        opcionTint = opcionDialogo ? Color{80, 80,80,255} : RAYWHITE;
-    }else if (personajeSeleccionado == 2){
-        opcionTint = opcionDialogo ? Color{80, 80,80,255} : RAYWHITE;
-    }
 
-    DrawTextEx(fuenteDialogos, nodoActual->OpcionIZ.c_str(),{x,y}, 28, 1, opcionTint);
-    DrawTextEx(fuenteDialogos, nodoActual->OpcionDE.c_str(), {x,y+45}, 28, 1, opcionTint);
+    DrawTextEx(fuenteDialogos, nodoActual->OpcionIZ.c_str(),{x,y}, 28, 1, YELLOW);
+    DrawTextEx(fuenteDialogos, nodoActual->OpcionDE.c_str(), {x,y+45}, 28, 1, YELLOW);
 }
 
 void liberarArbol(NodoDialogos* nodo){
@@ -2603,6 +2597,9 @@ void mapa() {
         && !conversacionActiva && !panelAbierto()) {
         moverJugador();
     }
+    if(conversacionActiva){
+        actualizarDialogos();
+    }
     actualizarNombreSala();
     revisarTrampas();
 
@@ -2618,9 +2615,6 @@ void mapa() {
     dibujarUIEnigma();
     dibujarUIMimic();
     dibujarUIPaneles();
-    if(conversacionActiva && npcCercano != nullptr){
-        Dialogos(npcCercano->retrato, npcCercano->nombre, npcCercano->dialogos[lineaDialogo]);
-    }
     conversacion();
 }
 
@@ -2743,8 +2737,6 @@ void ReproducirVideo(const char* carpeta, int total, float fps) {
         EndDrawing();
     }
     UnloadTexture(tex);
-<<<<<<< HEAD
-=======
 }
 
 
@@ -2846,5 +2838,4 @@ void dibujarPanelesMundo() {
         DrawRectangle((int)r.x + 8, (int)r.y + 8, 24, 12, bloqueada ? RED : GREEN);
         DrawRectangleLinesEx(r, 2, BLACK);
     }
->>>>>>> 2c315a932af771816fd9b03b530e7ad6a309c877
 }
