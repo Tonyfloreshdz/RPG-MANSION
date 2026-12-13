@@ -22,7 +22,7 @@ const int tamanoCelda = 80; // 80x80 pix
 const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
 string archivoGuardado = "guardado.txt";
-const int numSalas = 8;
+const int numSalas = 10;
 const int versionGuardado = 2;
 
 
@@ -139,6 +139,15 @@ struct EstadoPuerta{
     Pos pos;
     bool bloqueada;
 };
+
+struct PuertaLlave{
+    int mapa;
+    Pos posicion;
+    string llaveN;
+    Texture2D simbolo;
+};
+
+vector<PuertaLlave> puertasllaves;
 
 NodoDialogos* crearNodo(string hablante, string texto, string OpcionIZ = "", string OpcionDE = ""){
     NodoDialogos* nuevo = new NodoDialogos;
@@ -396,6 +405,7 @@ int hashPuerta(int sala, Pos p);
 void bloquearPuerta(int sala, Pos pos);
 void desbloquearPuerta(int sala, Pos pos);
 bool puertaBloqueada(int sala, Pos pos);
+void inicializarPuertasLlaves();
     // Jugador
 bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocidad);
 void moverJugador();
@@ -533,6 +543,11 @@ Font fuenteDiario;
 Font fuenteNotas;
 Font fuenteDialogos;
 
+Texture2D simboloCorazon;
+Texture2D simboloDiamante;
+Texture2D simboloTrebol;
+Texture2D simboloPica;
+
 items llaveC;
 items llaveD;
 items llaveT;
@@ -575,6 +590,7 @@ int main() {
 
     MapasJuego();
     Capasjuego();
+    inicializarPuertasLlaves();
     InicializarObjetos();
     inicializarNotas();
     for(size_t i = 1; i<notas.size(); i++){
@@ -832,6 +848,10 @@ void CargarTexturas() {
     llaveD = {"Llave de diamante", "Una llave en forma de diamante", LoadTexture("assets/images/Game/llave2.png"), 100};
     llaveT = {"llave de trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 100};
     llaveP = {"llave de pico", "Una llave en forma de pico", LoadTexture("assets/images/Game/llave4.png"), 100};
+    simboloCorazon = LoadTexture("assets/images/Game/simboloCorazon.png");
+    simboloDiamante = LoadTexture("assets/images/Game/simboloDiamante.png");
+    simboloTrebol = LoadTexture("assets/images/Game/simboloTrebol.png");
+    simboloPica = LoadTexture("assets/images/Game/simboloPica.png");
 
     FondosMenu.push_back(LoadTexture("assets/images/Game/menu_Ty.png"));
     FondosMenu.push_back(LoadTexture("assets/images/Game/menu_Tz.png"));
@@ -864,15 +884,13 @@ void LiberarSonidos() {
     UnloadSound(sonidorobloc);
 }
 
-
-
     //MAPAS
 void MapasJuego() {
     listaMapas.clear();   // reinicia para el game over
     grafo.clear();        // reinicia las puertas para el game over
-    for (int i = 0; i < 10; i++) tablaPuertas.cubetas[i].clear();
-    listaMapas.resize(8);
-    grafo.resize(8);      // nodo por sala
+    for (int i = 0; i < 11; i++) tablaPuertas.cubetas[i].clear();
+    listaMapas.resize(10);
+    grafo.resize(10);      // nodo por sala
     paneles.clear();
 
     // ======== NOMBRES MAPAS ==========
@@ -880,10 +898,11 @@ void MapasJuego() {
     listaMapas[1].nombre = "Pasillo Largo";
     listaMapas[2].nombre = "Biblioteca";
     listaMapas[3].nombre = "Salon Principal";
-    listaMapas[4].nombre = "Habitacion de";
-    listaMapas[5].nombre = "Habitacion de";
-    listaMapas[6].nombre = "Habitacion de";
-    listaMapas[7].nombre = "El Laberinto";
+    listaMapas[4].nombre = "Habitacion de Henry";
+    listaMapas[5].nombre = "Habitacion de Mark";
+    listaMapas[6].nombre = "Habitacion de Fatima";
+    listaMapas[8].nombre = "El Laberinto";
+    listaMapas[10].nombre = "Habitacion de Dushay";
 
     // ====== NUMERO TRAMPA ===========
         //  6 ENIGMA
@@ -927,13 +946,13 @@ void MapasJuego() {
     };
 
     listaMapas[3].celdas = {
-        {5,1,1,1,8,1,1,1,8,1,1,1,8,1,1,1,4},
+        {5,1,1,1,8,1,1,1,1,1,1,1,8,1,1,1,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4},
-        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,1,1,1,8,1,1,1,1,1,1,1,8,1,1,1,4},
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
 
@@ -1004,6 +1023,14 @@ void MapasJuego() {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
 
+    listaMapas[9].celdas = {
+        {5,1,1,1,1,1,4},
+        {5,0,0,0,0,12,4},
+        {5,0,0,0,0,12,4},
+        {5,0,0,0,0,0,4},
+        {5,1,1,8,1,1,4}
+    };
+
 
     // ========= ENIGMAS ==========
     //Mapa 0 - Enigma
@@ -1037,14 +1064,20 @@ void MapasJuego() {
     puerta(0, {0, 4},  3, {15, 3});
     puerta(3, {16, 3},  0, {1, 4});
     //habitaciones
-    puerta(3, {12, 0}, 4, {3, 3});
-    puerta(4, {3, 4}, 3, {12, 1});
-    //habitaciones2
-    puerta(3, {8, 0}, 5, {3, 3});
-    puerta(5, {3, 4}, 3, {8, 1});
-    //habitaciones3
-    puerta(3, {4, 0}, 6, {3, 3});
-    puerta(6, {3, 4}, 3, {4, 1});
+    puerta(3, {4,0}, 4, {3,3});
+    puerta(4, {3,4}, 3, {4,1});
+
+    //Mark
+    puerta(3, {12,0}, 5, {3,3});
+    puerta(5, {3,4}, 3, {12,1});
+
+    //Fatima
+    puerta(3, {4,6}, 6, {3,3});
+    puerta(6, {3,4}, 3, {4,5});
+
+    //Dushya
+    puerta(3, {12,6}, 8, {3,3});
+    puerta(8, {3,4}, 3, {12,5});
     //laberinto
     puerta(3, {0, 3},   7, {38, 19});   // sala 3 (puerta izquierda) -> entras al laberinto
     puerta(7, {39, 19}, 3, {1, 3});     // laberinto -> vuelves a la sala 3, junto a su puerta izquierda
@@ -1959,6 +1992,22 @@ void InicializarObjetos(){
     objetosMapa.push_back({llaveT, 3, {6,3}, false});
     objetosMapa.push_back({llaveP, 4, {3,3}, false});
 }
+
+void inicializarPuertasLlaves(){
+    puertasllaves.clear();
+    puertasllaves.push_back({3, {4,0}, llaveC.nombre, simboloCorazon});
+    puertasllaves.push_back({3, {12,0}, llaveD.nombre, simboloDiamante});
+    puertasllaves.push_back({3, {4,6}, llaveT.nombre, simboloTrebol});
+    puertasllaves.push_back({3, {12,6}, llaveP.nombre, simboloPica});
+
+}
+
+bool validarLlave(const string& nombreLlave){
+    for(const auto& item: InventarioDentro){
+        if(item.nombre == nombreLlave) return true;
+    }
+    return false;
+}
     
 void Inventario(Rectangle dstDiario){
 
@@ -2638,6 +2687,7 @@ void GameOver(){
 
     MapasJuego();           
     Capasjuego();           // recrea las capas (si no, se pierden)
+    inicializarPuertasLlaves();
     mapaActual = 0;
     listaMapas[0].visitada = true;
     salaAnterior = -1;      // para que vuelva a mostrar el nombre de la sala
