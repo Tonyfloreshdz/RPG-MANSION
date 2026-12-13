@@ -23,8 +23,7 @@ const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
 string archivoGuardado = "guardado.txt";
 const int numSalas = 10;
-const int versionGuardado = 2;
-
+const int versionGuardado = 4;
 
 //========= ENUMS ==========
     // OPCIONES
@@ -376,7 +375,6 @@ const float duracionFondoMenu = 3.0f;
 NodoDialogos* nodoActual = nullptr;
 
 int opcionDialogo = 0;
-
 bool eligiendoRespuesta = false;
 
 vector<Panel> paneles;
@@ -427,6 +425,7 @@ void Vida();
 void actualizarNombreSala();
 void dibujarNombreSala();
     // Diario
+bool validarLlave(const string& nombreLlave);
 string LeerNota(const string& ruta);
 void Codex(Rectangle dstDiario);
 void Inventario(Rectangle dstDiario);
@@ -888,7 +887,7 @@ void LiberarSonidos() {
 void MapasJuego() {
     listaMapas.clear();   // reinicia para el game over
     grafo.clear();        // reinicia las puertas para el game over
-    for (int i = 0; i < 11; i++) tablaPuertas.cubetas[i].clear();
+    for (int i = 0; i < 10; i++) tablaPuertas.cubetas[i].clear();
     listaMapas.resize(10);
     grafo.resize(10);      // nodo por sala
     paneles.clear();
@@ -901,8 +900,9 @@ void MapasJuego() {
     listaMapas[4].nombre = "Habitacion de Henry";
     listaMapas[5].nombre = "Habitacion de Mark";
     listaMapas[6].nombre = "Habitacion de Fatima";
-    listaMapas[8].nombre = "El Laberinto";
-    listaMapas[10].nombre = "Habitacion de Dushay";
+    listaMapas[7].nombre = "El Laberinto";
+    listaMapas[8].nombre = "Camara del dolor";
+    listaMapas[9].nombre = "Habitacion de Dushya";
 
     // ====== NUMERO TRAMPA ===========
         //  6 ENIGMA
@@ -937,7 +937,7 @@ void MapasJuego() {
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
-        {11,0,0,0,0,0,0,0,0,0,4},
+        {11,0,0,0,0,0,0,0,0,0,13},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
         {5,0,0,0,0,0,0,0,0,0,4},
@@ -973,11 +973,11 @@ void MapasJuego() {
     };
 
     listaMapas[6].celdas = {
-        {5,1,1,1,1,1,4},
+        {5,1,1,8,1,1,4},
         {5,12,0,16,0,0,4},
         {5,12,0,0,0,0,4},
         {5,0,0,0,0,0,4},
-        {5,1,1,8,1,1,4}
+        {5,1,1,1,1,1,4}
     };
 
     listaMapas[7].celdas = {
@@ -1023,14 +1023,30 @@ void MapasJuego() {
         {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
     };
 
+    listaMapas[8].celdas = {
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {11,0,14,14,0,14,0,14,0,14,0,0,0,0,0,14,0,0,0,0,0,0,0,14,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,4},
+        {5,0,15,0,0,0,14,14,0,0,0,0,14,0,0,14,14,0,14,0,0,0,0,0,4},
+        {5,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,0,14,0,0,14,14,0,14,0,14,0,14,0,0,0,15,0,0,0,0,0,14,0,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,4},
+        {5,0,14,0,14,0,14,0,0,14,14,0,14,14,0,0,14,0,0,0,0,0,15,0,4},
+        {5,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,0,0,0,0,14,0,14,14,0,14,0,14,0,14,0,0,14,0,0,14,0,0,15,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,4},
+        {11,0,14,0,14,0,14,14,0,14,0,0,0,0,15,0,0,14,0,0,0,0,0,14,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4},
+        {5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4}
+    };
+
     listaMapas[9].celdas = {
-        {5,1,1,1,1,1,4},
+        {5,1,1,8,1,1,4},
         {5,0,0,0,0,12,4},
         {5,0,0,0,0,12,4},
         {5,0,0,0,0,0,4},
-        {5,1,1,8,1,1,4}
+        {5,1,1,1,1,1,4}
     };
-
 
     // ========= ENIGMAS ==========
     //Mapa 0 - Enigma
@@ -1072,20 +1088,24 @@ void MapasJuego() {
     puerta(5, {3,4}, 3, {12,1});
 
     //Fatima
-    puerta(3, {4,6}, 6, {3,3});
-    puerta(6, {3,4}, 3, {4,5});
+    puerta(3, {4,6}, 6, {3,1});
+    puerta(6, {3,0}, 3, {4,5});
 
     //Dushya
-    puerta(3, {12,6}, 8, {3,3});
-    puerta(8, {3,4}, 3, {12,5});
+    puerta(3, {12,6}, 9, {3,1});
+    puerta(9, {3,0}, 3, {12,5});
     //laberinto
     puerta(3, {0, 3},   7, {38, 19});   // sala 3 (puerta izquierda) -> entras al laberinto
     puerta(7, {39, 19}, 3, {1, 3});     // laberinto -> vuelves a la sala 3, junto a su puerta izquierda
-
+    //camara del dolor
+    puerta(2, {10, 4}, 8, {1, 1});     // Biblioteca -> Camara
+    puerta(8, {0, 1},  2, {9, 4});     // Camara -> Biblioteca
+    puerta(8, {0, 11}, 3, {1, 3});     // Salida -> Salon Principal
 
 
     // ========= PUERTAS BLOQUEADAS ==============
     bloquearPuerta(0, {0,4});
+        bloquearPuerta(8, {0, 11});
 
     // ========== PANELES ===============
     paneles.push_back(Panel(0, {0,4}, "1234", 0, {0,4}));
@@ -1163,6 +1183,14 @@ bool esTransitable(const Mapa& mapa, Pos posicion) {
 
         if(npc.posicion.x == posicion.x && npc.posicion.y == posicion.y){
             return false;
+        }
+    }
+    for(const auto& puerta : puertasllaves){
+        if(puerta.mapa != mapaActual) continue;
+        if(mismaPosicion(puerta.posicion, posicion)){
+            if(!validarLlave(puerta.llaveN)){
+                return false;
+            }
         }
     }
     return true;
@@ -1689,6 +1717,7 @@ void dibujarEscena() {
         dibujarPanelesMundo();
         dibujarObjetos();
         dibujarMapa(listaMapas[mapaActual].capa2);    // capa de encima
+        dibujarSimbolos();
         dibujarNPCs();
         dibujarJugador();
     EndMode2D();
@@ -1987,10 +2016,10 @@ void recogerObjetos(){
 }
 
 void InicializarObjetos(){
-    objetosMapa.push_back({llaveC, 1, {5,3}, false});
+    objetosMapa.push_back({llaveC, 7, {5,5}, false});
     objetosMapa.push_back({llaveD, 2, {6,3}, false});
     objetosMapa.push_back({llaveT, 3, {6,3}, false});
-    objetosMapa.push_back({llaveP, 4, {3,3}, false});
+    objetosMapa.push_back({llaveP, 7, {35,11}, false});
 }
 
 void inicializarPuertasLlaves(){
@@ -2000,6 +2029,18 @@ void inicializarPuertasLlaves(){
     puertasllaves.push_back({3, {4,6}, llaveT.nombre, simboloTrebol});
     puertasllaves.push_back({3, {12,6}, llaveP.nombre, simboloPica});
 
+}
+
+void dibujarSimbolos(){
+    for(const auto& puerta : puertasllaves){
+        if(puerta.mapa != mapaActual) continue;
+        if(!IsTextureValid(puerta.simbolo))continue;
+        float tam = 45.0f;
+
+        Rectangle src = {0,0,(float)puerta.simbolo.width, (float)puerta.simbolo.height};
+        Rectangle dst = {puerta.posicion.x * tamanoCelda + (tamanoCelda - tam)/2.0f, puerta.posicion.y * tamanoCelda - 20.0f, tam, tam};
+        DrawTexturePro(puerta.simbolo, src, dst, {0,0}, 0, WHITE);
+    }
 }
 
 bool validarLlave(const string& nombreLlave){
