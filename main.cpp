@@ -349,8 +349,9 @@ vector<CodexNotas> codex = {
 
 vector<NotasTxt> notas = {
     {"NOTAS DE HENRY", "assets/notas/henry.txt", false},
-    {"NOTAS DE FATIMA", "assets/notas/fatima.txt"}, false},
-    {"NOTAS DE MARK", "assets/notas/mark.txt", false}
+    {"NOTAS DE FATIMA", "assets/notas/fatima.txt", false},
+    {"NOTAS DE MARK", "assets/notas/mark.txt", false},
+    {"NOTAS DE DUSHYA", "assets/notas/dushya.txt", false}
 };
 
 vector<notaMapa> notasmapa;
@@ -2095,7 +2096,7 @@ void animacionDiario(
 
     //flechaBlanca
 
-    for(int i = 0; i<4; i++){
+    for(int i = 0; i<3; i++){
 
         float inicio = dstDiario.x - (anchoFlecha * 0.5f); //mitad oculta
         float fin = dstDiario.x - anchoFlecha + 25.0f;
