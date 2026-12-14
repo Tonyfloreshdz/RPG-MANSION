@@ -617,6 +617,12 @@ int main() {
                 }
                 if (!pausado) {
                     mapa();
+
+                    if(finalBueno){
+                        PantallaActual = FINALBUENO;
+                        break;
+                    }
+
                     if (jugador.vida <= 0) {
                         remove(archivoGuardado.c_str());
                         EndDrawing();
@@ -643,6 +649,16 @@ int main() {
                     PantallaActual = JUEGO;
                 }
                 break;
+            case FINALBUENO:
+            {
+                ClearBackground(BLACK);
+
+                DrawText("FINAL BUENO",(GetScreenWidth() - MeasureText("FINAL BUENO", 60)) / 2,GetScreenHeight() / 2 - 50,60,GOLD);
+
+                DrawText("Has encontrado a tus cuatro amigos",(GetScreenWidth() - MeasureText("Has encontrado a tus cuatro amigos", 30)) / 2,GetScreenHeight() / 2 + 40,30,WHITE);
+
+                break;
+            }
 
             default:
                 break;
@@ -1191,6 +1207,15 @@ bool esTransitable(const Mapa& mapa, Pos posicion) {
             }
         }
     }
+
+    if(mapaActual == 10 && mismaPosicion(posicion, {8,3})){
+        if(!ValidarFinalBueno()){
+            if(tiempoMensajeLlave <= 0.0f){
+                MensajeLlave("Necesitas encontrar a tus amigos para escapar", RED);
+            }
+            return false;
+        }
+    }
     return true;
 }
 
@@ -1212,6 +1237,18 @@ void revisarPuerta() {
     int num = buscarPuerta(mapaActual, jugadorPos);
     if (num == -1) return;
     Puerta p = grafo[mapaActual][num];
+
+    if(mapaActual == 10 && mismaPosicion(jugadorPos, {8,3})){
+        if(ValidarFinalBueno()){
+            finalBueno = true;
+        }else{
+            MensajeLlave("Debes encontrar a tus amigos antes de irte!", RED);
+            jugadorPos = {7,3};
+            jugadorPixeles = celdaAPixeles(jugadorPos);
+            jugadorMoviendose = false;
+        }
+        return;
+    }
 
     Mapa& salaQueDejo = listaMapas[mapaActual];
     Mapa& salaDestino = listaMapas[p.mapaDestino];
@@ -2543,6 +2580,9 @@ void GameOver() {
     tiempoFeedback = 0.0f;
     pausado = false;
     trampaMimic.Reiniciar_m();
+    for(int i = 0; i<4; i++){
+        habitacionesAbiertas[i] = false;
+    }
     finalBueno = false;
 }
 
@@ -2626,6 +2666,11 @@ bool cargarPartida() {
             colaInventario.push(objetosMapa[i].objeto);
         }
     }
+
+    habitacionesAbiertas[0] = listaMapas[4].visitada;
+    habitacionesAbiertas[1] = listaMapas[5].visitada;
+    habitacionesAbiertas[2] = listaMapas[6].visitada;
+    habitacionesAbiertas[3] = listaMapas[9].visitada;
     return true;
 }
 
