@@ -1034,7 +1034,7 @@ void MapasJuego() {
         "Tengo agujas pero no coso, tengo numeros pero no cuento. ¿Que soy?",
         {"1) Un reloj", "2) Un cactus", "3) Una brujula", "4) Un espejo"},
         0,
-        10, {8, 3}
+        10, {0, 3}
     };
 
     puerta(0, {8, 4},  1, {1, 2});
@@ -1071,7 +1071,7 @@ void MapasJuego() {
     bloquearPuerta(0, {0, 4});
     bloquearPuerta(1, {19, 2});
     bloquearPuerta(7, {39, 19});
-    bloquearPuerta(10, {8, 3});
+    bloquearPuerta(10, {0, 3});
 
     paneles.push_back(Panel(0, {0, 4}, "7685", 0, {0, 4}));
 
@@ -2535,7 +2535,7 @@ void mapa() {
     revisarTrampas();
 
     dibujarEscena();
-   // dibujarOscuridad();
+    dibujarOscuridad();
 
     Vida();
     dibujarNombreSala();
