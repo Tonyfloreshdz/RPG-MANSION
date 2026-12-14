@@ -780,7 +780,7 @@ void CargarTexturas() {
     fuenteDialogos = LoadFontEx("assets/Media/ELEGANT TYPEWRITER Regular.ttf", 20, 0, 0);
     llaveC = {"Llave de corazon", "Una llave en forma de corazon", LoadTexture("assets/images/Game/llave1.png"), 100};
     llaveD = {"Llave de diamante", "Una llave en forma de diamante", LoadTexture("assets/images/Game/llave2.png"), 80};
-    llaveT = {"llave de trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 60};
+    llaveT = {"llave de trebol", "Una llave en forma de trebol", LoadTexture("assets/images/Game/llave3.png"), 60};
     llaveP = {"llave de pico", "Una llave en forma de pico", LoadTexture("assets/images/Game/llave4.png"), 40};
     simboloCorazon = LoadTexture("assets/images/Game/simboloCorazon.png");
     simboloDiamante = LoadTexture("assets/images/Game/simboloDiamante.png");
