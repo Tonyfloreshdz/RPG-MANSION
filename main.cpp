@@ -1269,10 +1269,6 @@ void revisarPuerta() {
     else if (mapaActual == 5) habitacionesAbiertas[1] = true;
     else if (mapaActual == 6) habitacionesAbiertas[2] = true;
     else if (mapaActual == 9) habitacionesAbiertas[3] = true;
-
-    if (ValidarFinalBueno()) {
-        finalBueno = true;
-    }
 }
 
 int buscarPuerta(int sala, Pos pos) {
@@ -2083,10 +2079,10 @@ void recogerObjetos() {
 
 void InicializarObjetos() {
     objetosMapa.clear();
-    objetosMapa.push_back({llaveC, 7, {5, 5}, false});
+    objetosMapa.push_back({llaveC, 7, {31, 11}, false});
     objetosMapa.push_back({llaveD, 8, {23, 5}, false});
     objetosMapa.push_back({llaveT, 8, {1, 7}, false});
-    objetosMapa.push_back({llaveP, 7, {35, 11}, false});
+    objetosMapa.push_back({llaveP, 7, {29, 17}, false});
 }
 
 void inicializarPuertasLlaves() {
