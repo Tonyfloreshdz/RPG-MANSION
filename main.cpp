@@ -8,6 +8,7 @@
 #include <sstream>      //Diario Leer Notas
 #include <cstdio>       //Remover Archivo Guardado.txt
 #include <algorithm>
+#include <queue>
 
 #include <cstdlib>      //EJECUTABLE AppImage
 #ifdef __linux__        
@@ -107,6 +108,12 @@ struct items{
     int prioridad;
 };
 
+struct compararPrioridad{
+    bool operator()(const items&a, const items&b) const{
+        return a.prioridad < b.prioridad;
+    }
+};
+
 struct objetoMapa{
     items objeto;
     int mapa;
@@ -159,8 +166,6 @@ bool ValidarFinalBueno();
 bool finalBueno = false;
 
 vector<PuertaLlave> puertasllaves;
-
-void dibujarMisiones();
 
 NodoDialogos* crearNodo(string hablante, string texto, string OpcionIZ = "", string OpcionDE = ""){
     NodoDialogos* nuevo = new NodoDialogos;
@@ -865,9 +870,9 @@ void CargarTexturas() {
     fuenteNotas = LoadFontEx("assets/Media/DK Crayon Crumble.ttf", 20, 0, 0);
     fuenteDialogos = LoadFontEx("assets/Media/ELEGANT TYPEWRITER Regular.ttf", 20, 0, 0);
     llaveC = {"Llave de corazon", "Una llave en forma de corazon", LoadTexture("assets/images/Game/llave1.png"), 100};
-    llaveD = {"Llave de diamante", "Una llave en forma de diamante", LoadTexture("assets/images/Game/llave2.png"), 100};
-    llaveT = {"llave de trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 100};
-    llaveP = {"llave de pico", "Una llave en forma de pico", LoadTexture("assets/images/Game/llave4.png"), 100};
+    llaveD = {"Llave de diamante", "Una llave en forma de diamante", LoadTexture("assets/images/Game/llave2.png"), 80};
+    llaveT = {"llave de trevol", "Una llave en forma de trevol", LoadTexture("assets/images/Game/llave3.png"), 60};
+    llaveP = {"llave de pico", "Una llave en forma de pico", LoadTexture("assets/images/Game/llave4.png"), 40};
     simboloCorazon = LoadTexture("assets/images/Game/simboloCorazon.png");
     simboloDiamante = LoadTexture("assets/images/Game/simboloDiamante.png");
     simboloTrebol = LoadTexture("assets/images/Game/simboloTrebol.png");
@@ -2021,8 +2026,8 @@ void InicializarNPCs(int personajeSeleccionado){
     npcs.push_back(npc4);
 }
 
-vector<items>InventarioFuera;
 vector<items>InventarioDentro;
+priority_queue<items,vector<items>,compararPrioridad>colaInventario;
 
 void dibujarObjetos(){
 
@@ -2058,6 +2063,7 @@ void recogerObjetos(){
             if(IsKeyPressed(KEY_E)){
                 obj.recogido = true;
                 InventarioDentro.push_back(obj.objeto);
+                colaInventario.push(obj.objeto);
                 MensajeLlave("Has encontrado: " + obj.objeto.nombre, GOLD);
             }
         }
@@ -2123,8 +2129,15 @@ bool validarLlave(const string& nombreLlave){
     }
     return false;
 }
-    
+
 void Inventario(Rectangle dstDiario){
+
+    priority_queue<items,vector<items>,compararPrioridad>colaTemporal = colaInventario;
+    vector<items> objetosOrdenados;
+    while(!colaTemporal.empty()){
+        objetosOrdenados.push_back(colaTemporal.top());
+        colaTemporal.pop();
+    }
 
     float iniciox = dstDiario.x + dstDiario.width * 0.13f;
     float inicioy = dstDiario.y + dstDiario.height * 0.180f;
@@ -2139,8 +2152,6 @@ void Inventario(Rectangle dstDiario){
     Color ocupado = {93, 59, 47, 255};
 
     DrawTextEx(fuenteDiario, "ITEMS", {dstDiario.x + 350.0f, dstDiario.y + 70.0f}, 100.0f, 1.0f, Color{65, 54, 39, 255});
-    sort(InventarioDentro.begin(), InventarioDentro.end(),[](const items& a, const items& b){return a.prioridad > b.prioridad;});
-
     float slotx = (float)texturaSlot.width;
     float sloty = (float)texturaSlot.height;
     Vector2 mouse = GetMousePosition();
@@ -2148,14 +2159,14 @@ void Inventario(Rectangle dstDiario){
     for(int fila = 0; fila < filas; fila++){
         for(int columna= 0; columna < columnas; columna++){
 
-            bool ocupados = indice < (int)InventarioDentro.size();
+            bool ocupados = indice < (int)objetosOrdenados.size();
             float x = iniciox + columna * (slotx + espacio);
             float y = inicioy + fila * (sloty + espacio);
             Rectangle slot = {x, y, (float)texturaSlot.width, (float)texturaSlot.height};
             DrawTexturePro(texturaSlot, {0,0,(float)texturaSlot.width,(float)texturaSlot.height}, slot, {0,0}, 0, ocupados ? ocupado : WHITE);
 
             if(ocupados){
-                Texture2D icono = InventarioDentro[indice].icono;
+                Texture2D icono = objetosOrdenados[indice].icono;
                 float escala = 0.20;
                 float iconw = icono.width * escala;
                 float iconoH = icono.height * escala;
@@ -2164,7 +2175,7 @@ void Inventario(Rectangle dstDiario){
                 DrawTexturePro(icono, src, dst, {0,0}, 0, WHITE);
 
                 if(CheckCollisionPointRec(mouse, slot)){
-                    itemHover = &InventarioDentro[indice];
+                    itemHover = &objetosOrdenados[indice];
 
                 }
                 
@@ -2865,6 +2876,7 @@ void GameOver(){
     inicializarPuertasLlaves();
     InventarioDentro.clear();
     InicializarObjetos();
+    colaInventario = priority_queue<items,vector<items>,compararPrioridad>();
     mapaActual = 0;
     listaMapas[0].visitada = true;
     salaAnterior = -1;      // para que vuelva a mostrar el nombre de la sala
@@ -2967,10 +2979,12 @@ bool cargarPartida() {
 
     InventarioDentro.clear();
     InicializarObjetos();
+    colaInventario = priority_queue<items, vector<items>,compararPrioridad>();
     for (int i = 0; i < 4; i++) {
         if (llaves[i] == 1) {
             objetosMapa[i].recogido = true;
             InventarioDentro.push_back(objetosMapa[i].objeto);
+            colaInventario.push(objetosMapa[i].objeto);
         }
     }
     return true;
