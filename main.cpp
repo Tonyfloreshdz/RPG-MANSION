@@ -308,7 +308,7 @@ public:
     int GetSala() const { return sala; }
     bool Resuelto() const { return resuelto; }
     void Actualizar();
-    void DibujarMundo(Texture2D texPalanca);
+    void DibujarMundo();
     void DibujarUI();
 };
 
@@ -507,7 +507,8 @@ Music musicaFondo;
 Texture2D texturaJugador1, texturaJugador2;
 Texture2D NPCsprite, texturaRetrato, retratoProta, texturaPlay;
 Texture2D texturaPared, texturaPared2, texturaz, texturad, texturaPiso, texturaPuerta;
-Texture2D texturaPalanca;
+Texture2D texturaPalancaIzq, texturaPalancaDer;
+Texture2D texturaBotonAzulArriba, texturaBotonAzulAbajo, texturaBotonRojoArriba, texturaBotonRojoAbajo;
 Texture2D texturaDiario, texturaSlot, texturaFlechaBlanca, texturaFlechaRoja, texturaFlechaDiario, texturaCursor, texturaNota;
 Texture2D CamaA, CamaA_A, CamaA_R, CamaB, CamaB_A, CamaB_R, V;
 Texture2D Pdr, Piz, D1, D2, D3, Col;
@@ -661,7 +662,12 @@ int main() {
     npcs.clear();
     LiberarSonidos();
     UnloadTexture(texturaPlay);
-    if (texturaPalanca.id > 0) UnloadTexture(texturaPalanca);
+    if (texturaPalancaIzq.id > 0) UnloadTexture(texturaPalancaIzq);
+    if (texturaPalancaDer.id > 0) UnloadTexture(texturaPalancaDer);
+    if (texturaBotonAzulArriba.id > 0) UnloadTexture(texturaBotonAzulArriba);
+    if (texturaBotonAzulAbajo.id > 0) UnloadTexture(texturaBotonAzulAbajo);
+    if (texturaBotonRojoArriba.id > 0) UnloadTexture(texturaBotonRojoArriba);
+    if (texturaBotonRojoAbajo.id > 0) UnloadTexture(texturaBotonRojoAbajo);
     for (Texture2D& t : FondosMenu) UnloadTexture(t);
     UnloadMusicStream(musicaFondo);
     for (int i = 0; i < 6; i++) UnloadTexture(framesCarga[i]);
@@ -728,9 +734,14 @@ void CargarTexturas() {
     texturaPared2 = LoadTexture("assets/images/Game/Pared2.png");
     texturaPiso = LoadTexture("assets/images/Game/Piso.png");
     texturaPuerta = LoadTexture("assets/images/Game/Puerta.png");
-    if (FileExists("assets/images/Game/Palanca.png")) {
-        texturaPalanca = LoadTexture("assets/images/Game/Palanca.png");
-    }
+
+    if (FileExists("assets/images/Game/lever_left.png")) texturaPalancaIzq = LoadTexture("assets/images/Game/lever_left.png");
+    if (FileExists("assets/images/Game/lever_right.png")) texturaPalancaDer = LoadTexture("assets/images/Game/lever_right.png");
+    if (FileExists("assets/images/Game/button_blue_up.png")) texturaBotonAzulArriba = LoadTexture("assets/images/Game/button_blue_up.png");
+    if (FileExists("assets/images/Game/button_blue_down.png")) texturaBotonAzulAbajo = LoadTexture("assets/images/Game/button_blue_down.png");
+    if (FileExists("assets/images/Game/button_red_up.png")) texturaBotonRojoArriba = LoadTexture("assets/images/Game/button_red_up.png");
+    if (FileExists("assets/images/Game/button_red_down.png")) texturaBotonRojoAbajo = LoadTexture("assets/images/Game/button_red_down.png");
+
     texturaDiario = LoadTexture("assets/images/Game/Diario.png");
     texturaFlechaBlanca = LoadTexture("assets/images/Game/flechaBlanca.png");
     texturaFlechaRoja = LoadTexture("assets/images/Game/flechaRoja.png");
@@ -1501,15 +1512,17 @@ void PalancasEnigma::Actualizar() {
     }
 }
 
-void PalancasEnigma::DibujarMundo(Texture2D texPalanca) {
+void PalancasEnigma::DibujarMundo() {
     if (mapaActual != sala) return;
     for (int i = 0; i < (int)palancas.size(); i++) {
         int px = palancas[i].pos.x * tamanoCelda;
         int py = palancas[i].pos.y * tamanoCelda;
-        if (texPalanca.id > 0) {
-            float w = (float)texPalanca.width, h = (float)texPalanca.height;
-            Rectangle src = {0, 0, palancas[i].haciaDerecha ? -w : w, h};
-            DrawTexturePro(texPalanca, src, {(float)px + 10, (float)py + 10, 60, 60}, {0, 0}, 0.0f, WHITE);
+        Texture2D tex = palancas[i].haciaDerecha ? texturaPalancaDer : texturaPalancaIzq;
+
+        if (tex.id > 0) {
+            Rectangle src = {0, 0, (float)tex.width, (float)tex.height};
+            Rectangle dst = {(float)px + 10, (float)py + 10, 60, 60};
+            DrawTexturePro(tex, src, dst, {0, 0}, 0.0f, WHITE);
         } else {
             DrawRectangle(px + 20, py + 24, 40, 32, DARKGRAY);
             DrawRectangleLines(px + 20, py + 24, 40, 32, WHITE);
@@ -1518,7 +1531,7 @@ void PalancasEnigma::DibujarMundo(Texture2D texPalanca) {
             DrawLineEx(base, punta, 6.0f, ORANGE);
             DrawCircleV(punta, 5.0f, RED);
         }
-        DrawText(palancas[i].haciaDerecha ? "DER" : "IZQ", px + 26, py + 60, 12, WHITE);
+        DrawText(palancas[i].haciaDerecha ? "DER" : "IZQ", px + 26, py + 64, 12, WHITE);
     }
 }
 
@@ -1584,11 +1597,27 @@ void AltaresColores::DibujarMundo() {
             DrawCircleLines(lx + 40, ly + 40, 13, WHITE);
             DrawText("K", lx + 35, ly + 32, 16, BLACK);
         }
+
         int bx = altares[i].posAltar.x * tamanoCelda;
         int by = altares[i].posAltar.y * tamanoCelda;
-        DrawRectangle(bx + 18, by + 18, 44, 44, Fade(altares[i].color, altares[i].colocada ? 0.95f : 0.35f));
-        DrawRectangleLinesEx({(float)(bx + 18), (float)(by + 18), 44, 44}, 3, altares[i].color);
-        if (altares[i].colocada) DrawCircle(bx + 40, by + 40, 10, WHITE);
+        bool esAzul = (altares[i].nombreColor == "Azul");
+        Texture2D texBtn = {0};
+        if (esAzul) {
+            texBtn = altares[i].colocada ? texturaBotonAzulAbajo : texturaBotonAzulArriba;
+        } else {
+            texBtn = altares[i].colocada ? texturaBotonRojoAbajo : texturaBotonRojoArriba;
+        }
+
+        if (texBtn.id > 0) {
+            Color tinte = (altares[i].nombreColor == "Roja" || altares[i].nombreColor == "Azul") ? WHITE : altares[i].color;
+            Rectangle src = {0, 0, (float)texBtn.width, (float)texBtn.height};
+            Rectangle dst = {(float)bx + 12, (float)by + 12, 56, 56};
+            DrawTexturePro(texBtn, src, dst, {0, 0}, 0.0f, tinte);
+        } else {
+            DrawRectangle(bx + 18, by + 18, 44, 44, Fade(altares[i].color, altares[i].colocada ? 0.95f : 0.35f));
+            DrawRectangleLinesEx({(float)(bx + 18), (float)(by + 18), 44, 44}, 3, altares[i].color);
+            if (altares[i].colocada) DrawCircle(bx + 40, by + 40, 10, WHITE);
+        }
     }
 }
 
@@ -1648,7 +1677,7 @@ void dibujarEnigmasIsaiMundo() {
         DrawLine(nx + 29, ny + 30, nx + 50, ny + 30, GRAY);
         DrawLine(nx + 29, ny + 38, nx + 50, ny + 38, GRAY);
     }
-    for (auto& ep : enigmasPalancas) ep.DibujarMundo(texturaPalanca);
+    for (auto& ep : enigmasPalancas) ep.DibujarMundo();
     for (auto& al : enigmasAltares) al.DibujarMundo();
 }
 
