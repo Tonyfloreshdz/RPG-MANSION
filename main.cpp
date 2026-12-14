@@ -1063,6 +1063,7 @@ void MapasJuego() {
 
     puerta(7, {37, 0},   10, {7, 3});
     puerta(10, {8, 3},   7, {37, 0});
+    puerta(10, {0,3}, 3, {1,3});
 
     puerta(2, {10, 4}, 8, {1, 1});
     puerta(8, {0, 1},  2, {10, 4});
@@ -1208,7 +1209,7 @@ bool esTransitable(const Mapa& mapa, Pos posicion) {
         }
     }
 
-    if(mapaActual == 10 && mismaPosicion(posicion, {8,3})){
+    if(mapaActual == 10 && mismaPosicion(posicion, {0,3})){
         if(!ValidarFinalBueno()){
             if(tiempoMensajeLlave <= 0.0f){
                 MensajeLlave("Necesitas encontrar a tus amigos para escapar", RED);
@@ -1238,12 +1239,12 @@ void revisarPuerta() {
     if (num == -1) return;
     Puerta p = grafo[mapaActual][num];
 
-    if(mapaActual == 10 && mismaPosicion(jugadorPos, {8,3})){
+    if(mapaActual == 10 && mismaPosicion(jugadorPos, {0,3})){
         if(ValidarFinalBueno()){
             finalBueno = true;
         }else{
             MensajeLlave("Debes encontrar a tus amigos antes de irte!", RED);
-            jugadorPos = {7,3};
+            jugadorPos = {1,3};
             jugadorPixeles = celdaAPixeles(jugadorPos);
             jugadorMoviendose = false;
         }
