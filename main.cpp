@@ -617,14 +617,14 @@ int main() {
                 }
                 if (!pausado) {
                     mapa();
-                    if (jugador.vida <= 0) {
+                    /*if (jugador.vida <= 0) {
                         remove(archivoGuardado.c_str());
                         EndDrawing();
                         PlaySound(CAIDAVID);
                         ReproducirVideo("assets/Media/caida", 121, 24);
                         BeginDrawing();
                         PantallaActual = GAMEOVER;
-                    }
+                    }*/
                 } else {
                     dibujarEscena();
                     dibujarOscuridad();
@@ -1042,20 +1042,20 @@ void MapasJuego() {
     puerta(3, {12, 6}, 9, {3, 1});
     puerta(9, {3, 0},  3, {12, 5});
 
-    puerta(3, {0, 3},    7, {38, 19});
-    puerta(7, {39, 19}, 10, {1, 3});
-    puerta(10, {0, 3},   7, {38, 19});
-    puerta(10, {8, 3},   3, {1, 3});
+    puerta(3, {0, 3},    7, {38, 18});
+    puerta(7, {39, 18},  3, {1, 3});
+
+    puerta(7, {37, 0},   10, {8, 3});
+    puerta(10, {8, 3},   7, {37, 0});
 
     puerta(2, {10, 4}, 8, {1, 1});
     puerta(8, {0, 1},  2, {9, 4});
-    puerta(8, {0, 11}, 3, {1, 3});
+    puerta(8, {0, 11}, 2, {9, 4});
 
     bloquearPuerta(0, {0, 4});
     bloquearPuerta(1, {19, 2});
     bloquearPuerta(7, {39, 19});
     bloquearPuerta(10, {8, 3});
-    bloquearPuerta(8, {0, 11});
 
     paneles.push_back(Panel(0, {0, 4}, "7685", 0, {0, 4}));
 
@@ -1080,9 +1080,18 @@ void MapasJuego() {
     ));
 
     notasPistasMundo.push_back({
-        0, {2, 1},
-        "NOTA DE LA ENTRADA",
-        "La contrasena del panel de la puerta izquierda es: 7685"
+        1, {12, 1},
+        "DECLARACIONES",
+        "A: <<B fue el asesino>>\n"
+        "B: <<D fue el asesino>>\n"
+        "C: <<Yo no fui>>\n"
+        "D: <<B esta mintiendo>>"
+    });
+    notasPistasMundo.push_back({
+        8, {1, 11},
+        "CODIGO",
+        "Nose de que sera este codigo\n"
+        "7685"
     });
     notasPistasMundo.push_back({
         7, {37, 19},
