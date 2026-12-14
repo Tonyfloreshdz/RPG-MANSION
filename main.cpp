@@ -1,30 +1,27 @@
-//========= INCLUDE ==========
 #include <iostream>
 #include <raylib.h>
 #include <vector>
 #include <string>
-#include <cmath>        //Diario Animacion
-#include <fstream>      //Guardado.txt
-#include <sstream>      //Diario Leer Notas
-#include <cstdio>       //Remover Archivo Guardado.txt
+#include <cmath>
+#include <fstream>
+#include <sstream>
+#include <cstdio>
 #include <algorithm>
 
-#include <cstdlib>      //EJECUTABLE AppImage
+#include <cstdlib>
 #ifdef __linux__        
 #include <sys/stat.h>
-#endif                  //FIN EJECUTABLE
+#endif
 
 using namespace std;
 
-//========= CONSTANTES ==========
-const int tamanoCelda = 80; // 80x80 pix
+const int tamanoCelda = 80;
 const float velocidadJugador = 200.0f;
 const float velocidadJugadorCorriendo = 400.0f;
 string archivoGuardado = "guardado.txt";
-const int numSalas = 11; // 0..9 del equipo + 10 habitacion secreta tras el Laberinto Oscuro
+const int numSalas = 11; 
 const int versionGuardado = 5;
 
-//========= ENUMS ==========
 enum Pantalla {
     CARGA,
     MENU,
@@ -46,7 +43,6 @@ enum Direccion {
     DERECHA
 };
 
-//========= STRUCTS ==========
 struct JUGADOR {
     int x;
     int y;
@@ -188,7 +184,6 @@ struct DatosGuardado {
     int llaves[4];
 };
 
-// Notas con pistas en el mundo (Isai)
 struct NotaPistaMundo {
     int sala;
     Pos pos;
@@ -196,7 +191,6 @@ struct NotaPistaMundo {
     string contenido;
 };
 
-//========= CLASES ==========
 class Trampas {
 protected:
     Pos pos_T;
@@ -288,13 +282,10 @@ public:
     Pos GetPuertaAbre() const { return puertaAbre; }
 };
 
-// -------------------------------------------------------------------------
-// MODULO ISAI 1: PALANCAS IZQ/DER SIN REINICIO AUTOMATICO (LABERINTO OSCURO)
-// -------------------------------------------------------------------------
 struct PalancaUnidad {
     Pos pos;
-    bool haciaDerecha;      // false = IZQ, true = DER
-    bool solucionDerecha;   // Posicion correcta requerida
+    bool haciaDerecha;
+    bool solucionDerecha;
 };
 
 class PalancasEnigma {
@@ -315,9 +306,6 @@ public:
     void DibujarUI();
 };
 
-// -------------------------------------------------------------------------
-// MODULO ISAI 2: 4 ALTARES DE COLORES CON SUS LLAVES (LABERINTO OSCURO)
-// -------------------------------------------------------------------------
 struct AltarColorUnidad {
     string nombreColor;
     Color color;
@@ -345,7 +333,6 @@ public:
     void DibujarUI();
 };
 
-//========= VARIABLES GLOBALES ==========
 int npcActual = 0;
 Camera2D camara = { 0 };
 int personajeSeleccionado = 0;
@@ -436,7 +423,6 @@ vector<AltaresColores> enigmasAltares;
 vector<NotaPistaMundo> notasPistasMundo;
 int notaPistaAbierta = -1;
 
-//========= PROTOTIPOS ==========
 bool mismaPosicion(Pos a, Pos b);
 Tamano obtenerTamano(const Mapa& mapa);
 Vector2 celdaAPixeles(Pos celda);
@@ -508,7 +494,6 @@ void manejarEnigmasIsai();
 void dibujarEnigmasIsaiMundo();
 void dibujarEnigmasIsaiUI();
 
-//========== RECURSOS ========
 Sound CAIDAVID;
 Texture2D framesCarga[6];
 Sound sonidoPuerta, sonidoCorrer, sonidoCaminar, sonidoSpikes, sonidorobloc, sonidoPagina;
@@ -679,7 +664,6 @@ int main() {
     return 0;
 }
 
-//UTILIDAD
 bool mismaPosicion(Pos a, Pos b) { return (a.x == b.x && a.y == b.y); }
 Tamano obtenerTamano(const Mapa& mapa) { return {(int)mapa.celdas.size(), (int)mapa.celdas[0].size()}; }
 Vector2 celdaAPixeles(Pos celda) { return {(float)(celda.x * tamanoCelda), (float)(celda.y * tamanoCelda)}; }
@@ -828,7 +812,6 @@ void LiberarSonidos() {
     UnloadSound(sonidorobloc);
 }
 
-//MAPAS
 void MapasJuego() {
     listaMapas.clear();
     grafo.clear();
@@ -841,7 +824,6 @@ void MapasJuego() {
     notasPistasMundo.clear();
     notaPistaAbierta = -1;
 
-    // ======== NOMBRES MAPAS ==========
     listaMapas[0].nombre = "Entrada Principal";
     listaMapas[1].nombre = "Pasillo Largo";
     listaMapas[2].nombre = "Biblioteca";
@@ -852,9 +834,8 @@ void MapasJuego() {
     listaMapas[7].nombre = "El Laberinto";
     listaMapas[8].nombre = "Camara del dolor";
     listaMapas[9].nombre = "Habitacion de Dushya";
-    listaMapas[10].nombre = "Santuario del Reloj"; // Nueva habitacion tras el Laberinto Oscuro
+    listaMapas[10].nombre = "Santuario del Reloj";
 
-    // ========= MAPAS DEL EQUIPO (0..9) =========
     listaMapas[0].celdas = {
         { 5, 1, 1, 3, 1, 3, 1, 1, 4},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
@@ -992,18 +973,16 @@ void MapasJuego() {
         {5,1,1,1,1,1,4}
     };
 
-    // ========= NUEVA HABITACION DESPUES DEL LABERINTO OSCURO (SALA 10) =========
     listaMapas[10].celdas = {
         { 5, 1, 1, 3, 1, 3, 1, 1, 4},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
-        { 5, 0,12, 0, 6, 0,12, 0, 4}, // Enigma final del Santuario en (4, 2)
+        { 5, 0,12, 0, 6, 0,12, 0, 4},
         {11, 0, 0, 0, 0, 0, 0, 0,13},
         { 5, 0,12, 0, 0, 0,12, 0, 4},
         { 5, 0, 0, 0, 0, 0, 0, 0, 4},
         { 5, 1, 1, 1, 1, 1, 1, 1, 4}
     };
 
-    // ========= ENIGMAS ==========
     listaMapas[1].enigma = {
         true, false, {9, 2},
         "En un comedor abandonado hay cuatro personas \n"
@@ -1016,22 +995,20 @@ void MapasJuego() {
         1, {19, 2}
     };
 
-    // Enigma en la nueva Sala 10 (Santuario del Reloj)
     listaMapas[10].enigma = {
         true, false, {4, 2},
         "Sobreviviste a la oscuridad del laberinto.\n"
         "Tengo agujas pero no coso, tengo numeros pero no cuento. ¿Que soy?",
         {"1) Un reloj", "2) Un cactus", "3) Una brujula", "4) Un espejo"},
         0,
-        10, {8, 3} // Abre la salida hacia el Salon Principal
+        10, {8, 3}
     };
 
-    // ========= PUERTAS ============
-    puerta(0, {8, 4},  1, {1, 2});    // sala 0 -> sala 1
-    puerta(1, {0, 2},  0, {7, 4});    // sala 1 -> sala 0
+    puerta(0, {8, 4},  1, {1, 2});
+    puerta(1, {0, 2},  0, {7, 4});
 
-    puerta(1, {19, 2}, 2, {1, 4});    // sala 1 -> sala 2
-    puerta(2, {0, 4},  1, {18, 2});   // sala 2 -> sala 1
+    puerta(1, {19, 2}, 2, {1, 4});
+    puerta(2, {0, 4},  1, {18, 2});
 
     puerta(0, {0, 4},  3, {15, 3});
     puerta(3, {16, 3}, 0, {1, 4});
@@ -1048,44 +1025,33 @@ void MapasJuego() {
     puerta(3, {12, 6}, 9, {3, 1});
     puerta(9, {3, 0},  3, {12, 5});
 
-    // Laberinto Oscuro (Sala 7) -> Nueva Habitacion (Sala 10) -> Salon Principal (Sala 3)
-    puerta(3, {0, 3},    7, {38, 19}); // sala 3 -> entras al Laberinto Oscuro
-    puerta(7, {39, 19}, 10, {1, 3});   // salida del Laberinto Oscuro -> Santuario del Reloj (Sala 10)
-    puerta(10, {0, 3},   7, {38, 19}); // regresar al Laberinto Oscuro
-    puerta(10, {8, 3},   3, {1, 3});   // salida final del Santuario -> Salon Principal
+    puerta(3, {0, 3},    7, {38, 19});
+    puerta(7, {39, 19}, 10, {1, 3});
+    puerta(10, {0, 3},   7, {38, 19});
+    puerta(10, {8, 3},   3, {1, 3});
 
-    // Camara del dolor (Sala 8 - NO TOCADA)
     puerta(2, {10, 4}, 8, {1, 1});
     puerta(8, {0, 1},  2, {9, 4});
     puerta(8, {0, 11}, 3, {1, 3});
 
-    // ========= PUERTAS BLOQUEADAS ==============
     bloquearPuerta(0, {0, 4});
     bloquearPuerta(1, {19, 2});
-    bloquearPuerta(7, {39, 19}); // Bloqueada hasta resolver los altares en el Laberinto Oscuro
-    bloquearPuerta(10, {8, 3});  // Bloqueada hasta resolver el enigma de la Sala 10
+    bloquearPuerta(7, {39, 19});
+    bloquearPuerta(10, {8, 3});
     bloquearPuerta(8, {0, 11});
 
-    // ========== PANELES ===============
     paneles.push_back(Panel(0, {0, 4}, "7685", 0, {0, 4}));
 
-    // =========================================================================
-    // ENIGMAS DE ISAI EN EL LABERINTO OSCURO (SALA 7)
-    // =========================================================================
-    // 1. 4 Palancas Izq/Der sin reinicio automatico dentro del Laberinto Oscuro (Sala 7)
-    //    Al resolverlas, desbloquean la puerta superior del laberinto {37, 0}
     enigmasPalancas.push_back(PalancasEnigma(
         7, 7, {37, 0},
         {
-            { {36, 19}, false, false }, // Palanca 1: IZQ
-            { {34, 19}, false, true  }, // Palanca 2: DER
-            { {32, 19}, false, true  }, // Palanca 3: DER
-            { {30, 19}, false, false }  // Palanca 4: IZQ
+            { {36, 19}, false, false },
+            { {34, 19}, false, true  },
+            { {32, 19}, false, true  },
+            { {30, 19}, false, false }
         }
     ));
 
-    // 2. 4 Altares de Colores con sus llaves en el Laberinto Oscuro (Sala 7)
-    //    Al colocar las 4 llaves en sus altares, abren la salida {39, 19} hacia la Sala 10
     enigmasAltares.push_back(AltaresColores(
         7, 7, {39, 19},
         {
@@ -1096,7 +1062,6 @@ void MapasJuego() {
         }
     ));
 
-    // 3. Notas con pistas (Entrada + Laberinto Oscuro)
     notasPistasMundo.push_back({
         0, {2, 1},
         "NOTA DE LA ENTRADA",
@@ -1176,6 +1141,7 @@ bool esTransitable(const Mapa& mapa, Pos posicion) {
         posicion.x >= tamano.columnas || posicion.y >= tamano.filas) {
         return false;
     }
+
     int valorCelda = mapa.celdas[posicion.y][posicion.x];
     if (valorCelda == 1  || valorCelda == 3  || valorCelda == 4  || valorCelda == 5  ||
         valorCelda == 12 || valorCelda == 16) {
@@ -1281,7 +1247,6 @@ bool puertaBloqueada(int sala, Pos pos) {
     return false;
 }
 
-//TRAMPAS
 Trampas::Trampas(Pos pos_T, float dano_T, int frm_act_T, float tmp_frm_T, float duracion_T, vector<Texture2D> fr_T) {
     this->pos_T = pos_T; this->dano_T = dano_T; this->frameactual_T = frm_act_T;
     this->tiempoframe_T = tmp_frm_T; this->duracionframe_T = duracion_T; this->frames_T = fr_T;
@@ -1329,7 +1294,6 @@ void revisarTrampas() {
     }
 }
 
-//JUGADOR
 bool moverHaciaObjetivo(Vector2& posicionActual, Vector2 objetivo, float velocidad) {
     float distanciaPorMover = velocidad * GetFrameTime();
 
@@ -1407,7 +1371,6 @@ void moverJugador() {
     }
 }
 
-//ENIGMAS Y MIMIC
 bool jugadorCercaDeEnigma() {
     Enigma& e = listaMapas[mapaActual].enigma;
     if (!e.existe || e.resuelto) return false;
@@ -1503,9 +1466,6 @@ void dibujarUIEnigma() {
     }
 }
 
-// =========================================================================
-// IMPLEMENTACION DE ENIGMAS DE ISAI (PALANCAS, ALTARES DE COLORES, NOTAS)
-// =========================================================================
 void PalancasEnigma::Actualizar() {
     if (mapaActual != sala) return;
     for (int i = 0; i < (int)palancas.size(); i++) {
@@ -1516,7 +1476,6 @@ void PalancasEnigma::Actualizar() {
             mensajeFeedback = TextFormat("Palanca %d movida a la %s", i + 1, lado.c_str());
             tiempoFeedback = 2.0f;
 
-            // Evalua combinacion sin reiniciar estados si falla
             if (!resuelto) {
                 bool todasBien = true;
                 for (int k = 0; k < (int)palancas.size(); k++) {
@@ -1713,7 +1672,6 @@ void dibujarEnigmasIsaiUI() {
     }
 }
 
-//DIBUJO
 void dibujarMapa(const vector<vector<int>>& matriz) {
     if (matriz.empty()) return;
     Mapa& mapaDondeEstoy = listaMapas[mapaActual];
@@ -2640,7 +2598,6 @@ void ReproducirVideo(const char* carpeta, int total, float fps) {
     UnloadTexture(tex);
 }
 
-//CLASS PANEL
 bool Panel::Cerca() const {
     return mapaActual == sala && puertaBloqueada(salaPuerta, puertaAbre) && abs(jugadorPos.x - pos.x) + abs(jugadorPos.y - pos.y) <= 1;
 }
