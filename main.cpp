@@ -2498,7 +2498,7 @@ void mapa() {
     revisarTrampas();
 
     dibujarEscena();
-   // dibujarOscuridad();
+    dibujarOscuridad();
 
     Vida();
     dibujarNombreSala();
